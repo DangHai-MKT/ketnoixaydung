@@ -39,7 +39,7 @@ export async function getPurchaseQuote(actor:Actor,projectId:string,versionId:st
   const [prior]=await db.select({id:purchaseOrders.id,versionId:purchaseOrders.projectVersionId,status:purchaseOrders.status}).from(purchaseOrders)
     .where(and(eq(purchaseOrders.buyerId,actor.id),eq(purchaseOrders.projectId,projectId))).orderBy(desc(purchaseOrders.createdAt)).limit(1);
   return {projectId,versionId,title:project.title,versionNo:project.versionNo,sellerLabel:project.sellerLabel,
-    pricePoints:project.pricePoints,availablePoints:(await getOwnWallet(actor))??'0',self:owner?.sellerId===actor.id,prior:prior??null};
+    pricePoints:project.pricePoints,availablePoints:project.pricePoints==='0'?'0':(await getOwnWallet(actor))??'0',self:owner?.sellerId===actor.id,prior:prior??null};
 }
 const receiptProjection={id:purchaseOrders.id,projectId:purchaseOrders.projectId,versionId:purchaseOrders.projectVersionId,
   pricePoints:sql<string>`${purchaseOrders.pricePoints}::text`,feePoints:sql<string>`${purchaseOrders.feePoints}::text`,status:purchaseOrders.status,

@@ -49,3 +49,9 @@ Không cần thêm biến môi trường. Chỉ khởi động website khi bư�
 `[public-urls-0018] APPLIED` hoặc `ALREADY_APPLIED`. Lỗi sẽ rollback và chặn khởi động để tránh
 website chạy với schema URL chưa đầy đủ. Bộ dữ liệu thử dùng `applyPublicSlugs(client, expectedDatabase)`
 với tên cơ sở dữ liệu thử đã xác nhận, không dùng hàm chạy production để thay đích tùy ý.
+
+### Dự án miễn phí (0 POINT)
+
+Người bán có thể chọn Miễn phí hoặc nhập giá 0. Khách đăng nhập nhận quyền xem đúng phiên bản đã duyệt và dùng lại trang Dự án đã mua/hội thoại. Không cần ví có điểm; không tạo bút toán, phí nền tảng hoặc khoản thu người bán. Các đơn trả phí trước đây không thay đổi.
+
+Khi khởi động production, ứng dụng tự áp dụng 0019_free_projects.sql trong transaction với kiểm tra đúng database ketnoixaydungvn_db. Log thành công: [free-projects-0019] APPLIED hoặc ALREADY_APPLIED. Không cần biến môi trường mới. Kiểm thử cơ sở dữ liệu localhost: node tests/finance/free-project-integration.mjs (chỉ cho phép construction_marketplace_migration_test).

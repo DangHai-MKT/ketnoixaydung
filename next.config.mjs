@@ -44,6 +44,8 @@ export default async function nextConfig(phase) {
   if(phase===nextConstants.PHASE_PRODUCTION_SERVER&&!isolatedAuthTest) {
     const {runPublicSlugMigration}=await import('./scripts/apply-public-slugs.mjs');
     await runPublicSlugMigration();
+    const {runFreeProjectMigration}=await import('./scripts/apply-free-projects.mjs');
+    await runFreeProjectMigration();
   }
   return {
     ...config,

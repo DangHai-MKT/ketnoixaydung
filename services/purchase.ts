@@ -75,6 +75,13 @@ async function executePurchase(buyerId:string, data:ReturnType<typeof purchaseIn
     const [privateRow]=await tx.select({id:projectPrivateData.id,confirmed:projectPrivateData.dataRightsConfirmedAt}).from(projectPrivateData).where(eq(projectPrivateData.projectVersionId,version.id));
     if(!privateRow?.confirmed) throw new AccessError(409,'Thông tin bảo vệ chưa đủ điều kiện cung cấp.');
     const now=new Date();
+    // A free entitlement retains the approved snapshot and chat access, without touching wallets.
+    if(version.pricePoints===0n) {
+      const [order]=await tx.insert(purchaseOrders).values({buyerId,sellerId:identity.sellerId,projectId:project.id,projectVersionId:version.id,pricePoints:0n,feeBps:0,feePoints:0n,sellerPoints:0n,status:'completed',completedAt:now,idempotencyKey:purchaseKey}).returning();
+      await tx.insert(auditLogs).values({actorId:buyerId,entityType:'purchase_order',entityId:order.id,action:'purchase.free_claimed',metadata:{projectId:project.id,versionId:version.id}});
+      await tx.insert(notifications).values({userId:buyerId,type:'purchase.completed',title:'Đã mở thông tin miễn phí',body:'Thông tin dự án đã sẵn sàng. Bạn không bị trừ POINT.',data:{href:'/account/purchases/'+order.id}});
+      return result(order,false);
+    }
     const settings=await tx.select().from(systemSettings).where(and(inArray(systemSettings.settingKey,['platform_fee','seller_hold_period']),lte(systemSettings.effectiveFrom,now),or(isNull(systemSettings.effectiveTo),gt(systemSettings.effectiveTo,now))));
     const policy=purchasePolicy(settings.map(row=>({key:row.settingKey,value:row.value,version:row.version})));
     const price=version.pricePoints, fee=price*BigInt(policy.feeBps)/10000n, sellerNet=price-fee;

@@ -6,7 +6,7 @@ import PurchaseConfirmation from './PurchaseConfirmation';
 import {purchasedProjectPath} from '../lib/projects/purchased-path';
 export default async function PurchasePanel({project}:{project:PublicProject}){
  const actor=await getCurrentActor();
- if(!actor)return <><a className="button button-primary" href={'/login?next='+encodeURIComponent('/projects/'+project.id)}>Đăng nhập để mua thông tin</a><p className="p2-note">Bạn sẽ quay lại dự án sau khi đăng nhập.</p></>;
+ if(!actor)return <><a className="button button-primary" href={'/login?next='+encodeURIComponent('/projects/'+project.id)}>{project.pricePoints==='0'?'Đăng nhập để xem miễn phí':'Đăng nhập để mua thông tin'}</a><p className="p2-note">Bạn sẽ quay lại dự án sau khi đăng nhập.</p></>;
  try{
  const quote=await getPurchaseQuote(actor,project.id,project.versionId);
  if(quote.self)return <p className="fw-info">Đây là dự án của bạn. <a href={'/seller/projects/'+project.id}>Quản lý dự án →</a></p>;

@@ -163,7 +163,7 @@ export const projects = pgTable('projects', {
   index('projects_seller_idx')
   .on(t.sellerId, t.createdAt.desc().nullsFirst()),
   index('projects_category_province_idx').on(t.category, t.provinceCode),
-  check('projects_price_points_check', sql`${t.pricePoints} > 0`),
+  check('projects_price_points_check', sql`${t.pricePoints} >= 0`),
   check('projects_current_version_check', sql`${t.currentVersion} > 0`),
   check('projects_working_version_positive', sql`${t.workingVersion} IS NULL OR ${t.workingVersion} > 0`),
   check('projects_revision_positive', sql`${t.revision} > 0`),
@@ -216,7 +216,7 @@ export const projectVersions = pgTable('project_versions', {
     .on(t.projectId, t.versionNo.desc().nullsFirst()),
   check('project_versions_version_no_check', sql`${t.versionNo} > 0`),
   index('project_versions_review_queue_idx').on(t.submissionStatus, t.submittedAt, t.id),
-  check('project_versions_price_points_check', sql`${t.pricePoints} > 0`),
+  check('project_versions_price_points_check', sql`${t.pricePoints} >= 0`),
   check('project_versions_size_min_nonnegative', sql`${t.sizeMinSqm} IS NULL OR ${t.sizeMinSqm} >= 0`),
   check('project_versions_size_max_nonnegative', sql`${t.sizeMaxSqm} IS NULL OR ${t.sizeMaxSqm} >= 0`),
   check('project_versions_size_range_valid', sql`${t.sizeMinSqm} IS NULL OR ${t.sizeMaxSqm} IS NULL OR ${t.sizeMaxSqm} >= ${t.sizeMinSqm}`),
@@ -486,8 +486,9 @@ export const purchaseOrders = pgTable('purchase_orders', {
   }).onDelete('restrict'),
   check(
     'purchase_orders_price_points_check',
-    sql`${t.pricePoints} > 0`,
+    sql`${t.pricePoints} >= 0`,
   ),
+  check('purchase_orders_free_price_check', sql`${t.pricePoints}>0 OR (${t.feeBps}=0 AND ${t.feePoints}=0 AND ${t.sellerPoints}=0 AND ${t.status}='completed' AND ${t.completedAt} IS NOT NULL)`),
   check(
     'purchase_orders_fee_bps_check',
     sql`${t.feeBps} >= 0 AND ${t.feeBps} <= 10000`,

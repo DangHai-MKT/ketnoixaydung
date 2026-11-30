@@ -24,6 +24,12 @@ async function purchaseChecks(tx:Tx,p:typeof purchaseOrders.$inferSelect,finding
  const [e]=await tx.select().from(sellerEarnings).where(eq(sellerEarnings.purchaseId,p.id));const ledgers=await tx.select({id:lt.id}).from(lt).where(and(eq(lt.referenceType,'purchase_order'),eq(lt.referenceId,p.id),eq(lt.transactionType,'project_purchase'),eq(lt.status,'posted')));links.push(...ledgers.map(l=>({scope:'ledger' as const,id:l.id})));
  if(!['completed','refunded'].includes(p.status)){if(ledgers.length||e)review(findings,'UNFINISHED_PURCHASE_POSTED','Đơn chưa hoàn tất nhưng đã có ghi sổ hoặc khoản thu.');return;}
  const [version]=await tx.select({projectId:projectVersions.projectId}).from(projectVersions).where(eq(projectVersions.id,p.projectVersionId));if(version?.projectId!==p.projectId)review(findings,'PROJECT_VERSION','Phiên bản dự án không khớp giao dịch mua.');
+ if(p.pricePoints===0n){
+   const financial=await tx.select({id:lt.id}).from(lt).where(and(eq(lt.referenceType,'purchase_order'),eq(lt.referenceId,p.id)));
+   const claims=await tx.select({id:refunds.id}).from(refunds).where(eq(refunds.purchaseId,p.id));
+   if(p.status!=='completed'||!p.completedAt||p.feeBps!==0||p.feePoints!==0n||p.sellerPoints!==0n||e||financial.length||claims.length)review(findings,'FREE_PROJECT_FINANCIAL','Quyền xem miễn phí không được có phí, thu nhập, bút toán hoặc hoàn POINT.');
+   return;
+ }
  if(!e){review(findings,'MISSING_EARNING','Giao dịch chưa có khoản thu để đối chiếu.');return;}
  links.push({scope:'earnings',id:e.id});await check(findings,'PURCHASE_POSTING',()=>originalPurchaseProof(tx,p,e,true,false));
  const completed=await tx.select().from(refunds).where(and(eq(refunds.purchaseId,p.id),eq(refunds.status,'completed')));

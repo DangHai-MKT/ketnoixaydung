@@ -14,9 +14,9 @@ export type ProjectInput = { title: string; category: string; provinceCode: stri
 const pgMax = 9223372036854775807n;
 export function priceInput(value: unknown, configured = process.env.PROJECT_MAX_PRICE_POINTS || '1000000000'): bigint {
   if (!/^[1-9][0-9]{0,18}$/.test(configured) || BigInt(configured) > pgMax) throw new AccessError(503, 'Cấu hình giới hạn giá không hợp lệ.');
-  if (typeof value !== 'string' || !/^[0-9]{1,19}$/.test(value)) throw new AccessError(400, 'Giá phải là số điểm nguyên dương, không dùng dấu phân cách hoặc số mũ.');
+  if (typeof value !== 'string' || !/^[0-9]{1,19}$/.test(value)) throw new AccessError(400, 'Giá phải là số điểm nguyên không âm, không dùng dấu phân cách hoặc số mũ.');
   const price = BigInt(value);
-  if (price < 1n || price > pgMax || price > BigInt(configured)) throw new AccessError(400, `Giá phải từ 1 đến ${BigInt(configured).toLocaleString('vi-VN')} POINT.`);
+  if (price < 0n || price > pgMax || price > BigInt(configured)) throw new AccessError(400, `Giá phải từ 0 đến ${BigInt(configured).toLocaleString('vi-VN')} POINT.`);
   return price;
 }
 function text(body: Record<string, unknown>, key: string, max: number): string {

@@ -57,7 +57,7 @@ export default function ProjectEditor({id,mode='edit',versionId,initialStep=1}:{
  const wardOptions = Object.hasOwn(wardsByProvince, currentProvince) ? wardsByProvince[currentProvince] : [];
  const publicData=Object.fromEntries(publicProjectDataKeys.map(key=>[key,key==='investmentAmount'?fields[key].replace(/\.$/,''):fields[key]]));
  const privacyIssues=projectPrivacyIssues({...fields,publicData},{...privateData,participants});
- const issues=[...privacyIssues,...templateIssues([fields.title,fields.publicSummary,fields.constructionType,fields.technicalSummary,fields.scopeSummary]),...(fields.title.trim().length<5?['Tên dự án cần tối thiểu 5 ký tự.']:[]),...(!fields.provinceCode?['Bổ sung tỉnh/thành.']:[]),...(!fields.projectStage?['Bổ sung giai đoạn.']:[]),...(!participants.length&&!Object.entries(privateData).some(([key,value])=>key!=='projectReference'&&key!=='packageScope'&&value.trim())?['Bước 3: Thêm ít nhất một thông tin hữu ích, ví dụ chủ đầu tư, đầu mối liên hệ hoặc nhà thầu.']:[]),...(!rights||!fields.rightsDeclaration.trim()?['Xác nhận và khai báo quyền cung cấp thông tin.']:[]),...(!/^[1-9][0-9]{0,18}$/.test(fields.pricePoints)||BigInt(fields.pricePoints||'0')>9223372036854775807n?['Giá POINT phải là số nguyên dương hợp lệ.']:[])];
+ const issues=[...privacyIssues,...templateIssues([fields.title,fields.publicSummary,fields.constructionType,fields.technicalSummary,fields.scopeSummary]),...(fields.title.trim().length<5?['Tên dự án cần tối thiểu 5 ký tự.']:[]),...(!fields.provinceCode?['Bổ sung tỉnh/thành.']:[]),...(!fields.projectStage?['Bổ sung giai đoạn.']:[]),...(!participants.length&&!Object.entries(privateData).some(([key,value])=>key!=='projectReference'&&key!=='packageScope'&&value.trim())?['Bước 3: Thêm ít nhất một thông tin hữu ích, ví dụ chủ đầu tư, đầu mối liên hệ hoặc nhà thầu.']:[]),...(!rights||!fields.rightsDeclaration.trim()?['Xác nhận và khai báo quyền cung cấp thông tin.']:[]),...(!/^(0|[1-9][0-9]{0,18})$/.test(fields.pricePoints)||BigInt(fields.pricePoints||'0')>9223372036854775807n?['Giá POINT phải là số nguyên không âm hợp lệ.']:[])];
  async function save(event:React.FormEvent<HTMLFormElement>){
   event.preventDefault();if(disabled)return;const advance=((event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement|null)?.value==='continue';if(!id&&!fields.title.trim()){setStep(1);setError('Nhập tên dự án trước khi lưu bản nháp.');return;}const nextStep=Math.min(5,step+1);if(id&&advance&&!dirty){setStep(nextStep);return;}
   if(advance && step===1 && fields.title.trim().length<5){setError('Nhập tên dự án có ít nhất 5 ký tự.');return;}
@@ -117,22 +117,21 @@ export default function ProjectEditor({id,mode='edit',versionId,initialStep=1}:{
  {step===1&&<section className="project-editor-section">
   <h2>Dự án của bạn ở đâu, đang làm đến đâu?</h2>
   <p className="p2-note">Phần này sẽ hiện trên sàn sau khi duyệt. Số điện thoại, email và địa chỉ chính xác nhập ở bước 3.</p>
+  {field('title','Tên dự án *')}
   <div className="project-form-grid">
-   {field('title','Tên dự án *')}
    <label>Nhóm dự án<select value={fields.category} onChange={event=>updateFields({category:event.target.value})}>{Object.entries(categoryLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
-   {field('provinceCode','Tỉnh / thành *')}{field('projectStage','Giai đoạn hiện tại *')}
+   {field('constructionType','Loại công trình')}
+   {field('provinceCode','Tỉnh / thành *')}{field('districtName','Phường / xã')}
+   {field('projectStage','Giai đoạn hiện tại *')}
   </div>
   <p className="p2-note">Các mục có dấu * cần điền trước khi gửi duyệt.</p>
-  <details className="project-editor-extra"><summary>Thêm phường/xã, quy mô, vốn và mô tả</summary>
   <button type="button" className="button button-secondary" onClick={()=>{setFields(current=>fillEmptyProjectFields(current,quickProjectTemplate(current.category)));setDirty(true);}}>Dùng mẫu theo nhóm dự án</button>
   <div className="project-form-grid">
-   {field('districtName','Phường / xã')}{field('constructionType','Loại công trình')}
    {factField('landAreaSqm','Diện tích thực địa (m²)')}{factField('scaleSummary','Quy mô dự án')}
    {factField('investmentAmount','Vốn đầu tư')}{factField('investmentCurrency')}
    {factField('expectedStart','Dự kiến khởi công')}
   </div>
-  {field('publicSummary','Mô tả công khai (không bắt buộc)',5)}{field('technicalSummary','Thông số được phép công khai',3)}
-  </details>
+  {field('publicSummary','Mô tả công khai (không bắt buộc)',5)}
  </section>}
  {step===2&&!detail&&<section className="project-editor-section"><h2>2. Ảnh và tệp</h2><p>Bấm <strong>Lưu bản nháp</strong> bên dưới để bắt đầu thêm ảnh và tài liệu.</p></section>}
  {step===3&&<section className="project-editor-section project-protected-section">
@@ -158,7 +157,7 @@ export default function ProjectEditor({id,mode='edit',versionId,initialStep=1}:{
   {detail?.rightsConfirmed ? <p className="p2-note">Đã xác nhận quyền cung cấp thông tin và tài liệu.</p> :
     <label className="project-check"><input type="checkbox" checked={rights} onChange={event=>{setRights(event.target.checked);setDirty(true);}}/>Tôi có quyền cung cấp các thông tin và tài liệu này.</label>}
  </section>}
- {step===4&&<section className="project-editor-section"><h2>Bạn muốn bán thông tin với giá bao nhiêu?</h2><p>Bạn có thể giữ mức có sẵn hoặc chọn giá khác. Người mua thanh toán bằng điểm.</p><details className="project-editor-extra"><summary>Xem gợi ý giá</summary><ProjectPriceSuggestion key={JSON.stringify(priceContext)} context={priceContext} disabled={disabled} onApply={pricePoints=>updateFields({pricePoints})}/></details>{field('pricePoints','Giá bán (POINT)')}<div className="p2-quick-chips" role="group" aria-label="Chọn nhanh mức giá"><span>Chọn nhanh</span>{quickPrices.map(price=><button key={price} type="button" aria-pressed={fields.pricePoints===price} onClick={()=>updateFields({pricePoints:price})}>{formatPoints(price)} POINT</button>)}</div><p className="p2-note">Giá là số nguyên dương. Người mua dùng POINT để mua quyền truy cập nội dung của đúng phiên bản đã duyệt. Giá của tin đã công bố chỉ đổi sau khi bản đề xuất được duyệt.</p></section>}
+ {step===4&&<section className="project-editor-section"><h2>Bạn muốn bán thông tin với giá bao nhiêu?</h2><p>Chọn Miễn phí hoặc nhập số POINT bạn muốn bán.</p><details className="project-editor-extra"><summary>Xem gợi ý giá</summary><ProjectPriceSuggestion key={JSON.stringify(priceContext)} context={priceContext} disabled={disabled} onApply={pricePoints=>updateFields({pricePoints})}/></details>{field('pricePoints','Giá bán (POINT)')}<div className="p2-quick-chips" role="group" aria-label="Chọn nhanh mức giá"><span>Chọn nhanh</span>{quickPrices.map(price=><button key={price} type="button" aria-pressed={fields.pricePoints===price} onClick={()=>updateFields({pricePoints:price})}>{price==='0'?'Miễn phí':formatPoints(price)+' POINT'}</button>)}</div><p className="p2-note">Nhập 0 để cung cấp miễn phí. Giá là số nguyên không âm. Người mua dùng POINT để mua quyền truy cập nội dung của đúng phiên bản đã duyệt. Giá của tin đã công bố chỉ đổi sau khi bản đề xuất được duyệt.</p></section>}
  {step===5&&<section className="project-editor-section"><h2>5. Kiểm tra trước khi gửi</h2>{issues.length?<div className="p2-validation"><strong>Cần hoàn thiện {issues.length} mục</strong><ul>{issues.map(issue=><li key={issue}>{issue}</li>)}</ul></div>:<p className="identity-success">Thông tin cơ bản đã đầy đủ. Kiểm tra lại nội dung và tệp trước khi gửi.</p>}<p>{dirty?'Bạn đang có thay đổi chưa lưu.':'Bản nháp đã lưu có thể được xem trước và gửi xét duyệt.'}</p><details><summary>Rà soát thông tin bảo vệ của riêng bạn</summary><dl className="identity-details">{Object.entries(privateLabels).map(([key,label])=><div key={key}><dt>{label}</dt><dd>{privateData[key]||'Chưa cung cấp'}</dd></div>)}</dl></details></section>}
  <div className="p2-save-bar"><span>{dirty?'● Có thay đổi chưa lưu':detail?'✓ Đã lưu bản nháp':'Bắt đầu bản nháp mới'}</span><button className={`button ${step<5?'button-secondary':'button-primary'}`} type="submit">{pending?'Đang lưu…':'Lưu bản nháp'}</button>{step>1&&<button type="button" className="button button-secondary" onClick={()=>goToStep(step-1)}>← Quay lại</button>}{step<5&&<button type="submit" value="continue" className="button button-primary">{id&&!dirty?(step===2&&detail?.files.length===0?'Bỏ qua ảnh và tài liệu':'Tiếp tục'):'Lưu và tiếp tục'} →</button>}</div>
  </fieldset></form>}

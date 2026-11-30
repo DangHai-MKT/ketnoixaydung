@@ -27,6 +27,7 @@ export async function lockSettlementPurchase(tx:SettlementTx,actor:Actor,id:stri
  await tx.select({id:users.id}).from(users).where(inArray(users.id,[...new Set([actor.id,identity.buyerId,identity.sellerId])])).orderBy(asc(users.id)).for('update');
  await settlementActor(tx,actor,finance?['finance_operator','super_admin']:['buyer']);if(finance&&[identity.buyerId,identity.sellerId].includes(actor.id))throw new AccessError(403,'Không được tự xử lý tài chính cho giao dịch mua hoặc bán của mình.');
  const [order]=await tx.select().from(purchaseOrders).where(eq(purchaseOrders.id,id)).for('update');if(!order||order.buyerId!==identity.buyerId||order.sellerId!==identity.sellerId)throw new AccessError(409,'Giao dịch đã thay đổi, cần kiểm tra riêng.');
+ if(order.pricePoints===0n)throw new AccessError(409,'Thông tin được mở miễn phí, không có POINT để hoàn hoặc giải phóng.');
  const [earning]=await tx.select().from(sellerEarnings).where(eq(sellerEarnings.purchaseId,id)).for('update');if(!earning)throw new AccessError(409,'Giao dịch chưa có hồ sơ thu nhập nhất quán.');return {order,earning};
 }
 export async function originalPurchaseProof(tx:SettlementTx,order:Purchase,earning:Earning,allowReversed=false,lock=true){

@@ -76,8 +76,8 @@ export default function PublicProjectDetail({project,preview=false,purchasePanel
 
       <div className="pd-side">
         <section className="p2-purchase-card pd-price-card" id="mo-thong-tin">
-          <div className="pd-price-head"><h2>{unlockedContent?'Đã thanh toán':'Giá mở thông tin'}</h2><span>Phiên bản {project.versionNo}</span></div>
-          <strong>{formatPoints(project.pricePoints)} <small>POINT</small></strong>
+          <div className="pd-price-head"><h2>{unlockedContent?'Đã mở thông tin':'Giá mở thông tin'}</h2><span>Phiên bản {project.versionNo}</span></div>
+          <strong>{project.pricePoints==='0'?'Miễn phí':<>{formatPoints(project.pricePoints)} <small>POINT</small></>}</strong>
           <div className="pd-purchase-actions">{preview?<p className="p2-note">Bản xem trước không thực hiện giao dịch.</p>:purchasePanel}</div>
           {!unlockedContent&&contents&&<div className="pd-access"><h3><Icon name="shield" size={20}/> Gói tin này có gì?</h3>
             {unlockedItems.length?<ul>{unlockedItems.map(item=><li key={String(item)}>{item}</li>)}</ul>:<p>Chưa có thông tin tóm tắt về nội dung mở khóa.</p>}
