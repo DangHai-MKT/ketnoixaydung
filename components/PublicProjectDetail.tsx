@@ -56,10 +56,6 @@ export default function PublicProjectDetail({project,preview=false,purchasePanel
       <div className="pd-badges"><span><Icon name={project.category} size={16}/>{category}</span>
         <span><Icon name="shield" size={16}/>{preview?'Bản xem trước':unlockedContent?'Phiên bản đã mua':'Tin đã kiểm duyệt'}</span></div>
       <h1>{project.title}</h1>
-      <div className="pd-meta"><span><Icon name="pin" size={17}/>{location}</span>
-        {project.publishedAt&&!preview&&<span><Icon name="clock" size={17}/>{unlockedContent?'Duyệt':'Công bố'} <time dateTime={new Date(project.publishedAt).toISOString()}>
-          {new Date(project.publishedAt).toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</time></span>}</div>
-      {highlights.length>0&&<dl className="pd-highlights">{highlights.map(item=><div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl>}
     </header>
 
     <nav className="pd-jumps" aria-label="Nội dung chi tiết dự án">
@@ -72,6 +68,12 @@ export default function PublicProjectDetail({project,preview=false,purchasePanel
       <section className="pd-media pd-surface" id="anh-du-an">
         <div className="pd-section-head"><h2>Hình ảnh dự án</h2><span>{images.length?images.length+' ảnh công khai':'Chưa có ảnh'}</span></div>
         <ProjectGallery key={project.versionId} images={images} title={project.title}/>
+        <div className="pd-media-summary">
+      <div className="pd-meta"><span><Icon name="pin" size={17}/>{location}</span>
+        {project.publishedAt&&!preview&&<span><Icon name="clock" size={17}/>{unlockedContent?'Duyệt':'Công bố'} <time dateTime={new Date(project.publishedAt).toISOString()}>
+          {new Date(project.publishedAt).toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</time></span>}</div>
+      {highlights.length>0&&<dl className="pd-highlights">{highlights.map(item=><div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl>}
+        </div>
       </section>
 
       <div className="pd-side">

@@ -17,6 +17,7 @@
 .pd-jumps a:hover { background: #edf5ff; }
 .pd-layout { display: grid; grid-template-columns: minmax(0,1.8fr) minmax(17rem,1fr); grid-template-areas: "media side" "information side"; gap: 1rem; align-items: start; }
 .pd-media { grid-area: media; }
+.pd-media-summary { margin-top: 1rem; }
 .pd-side { grid-area: side; display: grid; gap: 1rem; min-width: 0; position: sticky; top: 1rem; }
 .pd-quick { border-top: 3px solid #2471c2; }
 .pd-quick-facts { margin: 0; }
