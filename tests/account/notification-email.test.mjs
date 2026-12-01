@@ -39,3 +39,15 @@ test('Seller approval email clearly confirms approval and links to the seller lo
  assert.ok(message.html.includes('href="https://ketnoixaydung.vn/login?next=%2Fseller"'));
  assert.ok(!JSON.stringify(message).includes('bad.invalid'));
 });
+
+test('Verified member admin email escapes member content and uses a fixed admin account link',()=>{
+ const id='12345678-1234-1234-1234-123456789012';
+ const message=notificationEmailTemplate('user.registration.verified','https://ketnoixaydung.vn','https://bad.invalid',{memberId:id,memberName:'<img src=x onerror=alert(1)>',memberEmail:'member@example.invalid',verifiedAt:'2026-12-01T02:00:00Z'});
+ assert.match(message.subject,/Thành viên mới đã xác minh email/);
+ assert.ok(message.text.includes('member@example.invalid'));
+ assert.ok(message.html.includes('&lt;img'));
+ assert.ok(!message.html.includes('<img src=x'));
+ assert.ok(message.html.includes('/login?next=%2Fadmin%2Fusers%2F'+id));
+ assert.ok(!JSON.stringify(message).includes('bad.invalid'));
+ assert.ok(message.text.includes('không đồng nghĩa hồ sơ người bán đã được phê duyệt'));
+});

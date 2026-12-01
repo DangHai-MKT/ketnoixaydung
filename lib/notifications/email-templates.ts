@@ -4,7 +4,19 @@ const projectEvents=['project.review.approve'] as const;
 export {sellerEvents,projectEvents};
 export type EmailGroup='seller'|'project';
 
-export function notificationEmailTemplate(type:string,origin:string,href?:string|null) {
+export function notificationEmailTemplate(type:string,origin:string,href?:string|null,data:Record<string,unknown>={}) {
+  if(type==='user.registration.verified') {
+    const name=typeof data.memberName==='string'?data.memberName.slice(0,200):'Thành viên mới';
+    const email=typeof data.memberEmail==='string'?data.memberEmail.slice(0,320):'';
+    const id=typeof data.memberId==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(data.memberId)?data.memberId:'';
+    const url=origin+'/login?next='+encodeURIComponent(id?'/admin/users/'+id:'/admin/users');
+    const date=typeof data.verifiedAt==='string'?new Date(data.verifiedAt):null;
+    const time=date&&Number.isFinite(date.getTime())?date.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+' (giờ Việt Nam)':'Vừa xác minh';
+    const escape=(value:string)=>value.replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]!));
+    return {subject:siteIdentity.name+' · Thành viên mới đã xác minh email',
+      text:'Có thành viên đã hoàn tất xác minh email.\n\nHọ tên: '+name+'\nEmail: '+email+'\nThời điểm xác minh: '+time+'\n\nMở quản lý người dùng: '+url+'\n\nXác minh email không đồng nghĩa hồ sơ người bán đã được phê duyệt.',
+      html:'<!doctype html><html lang="vi"><body style="margin:0;background:#f2f6fc;font-family:Arial,Helvetica,sans-serif;color:#153457"><div style="max-width:560px;margin:32px auto;padding:32px;background:#fff;border-radius:16px;border-top:5px solid #1763dc"><p style="color:#1763dc;font-weight:bold">KẾT NỐI XÂY DỰNG</p><h1 style="font-size:26px;line-height:1.4">Thành viên mới đã xác minh email</h1><p style="line-height:1.7"><strong>Họ tên:</strong> '+escape(name)+'<br><strong>Email:</strong> '+escape(email)+'<br><strong>Thời điểm xác minh:</strong> '+escape(time)+'</p><p style="margin:28px 0"><a href="'+url+'" style="display:inline-block;padding:14px 22px;background:#1763dc;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold">Xem thành viên trong quản trị</a></p><p style="font-size:13px;color:#536b84;line-height:1.6">Xác minh email không đồng nghĩa hồ sơ người bán đã được phê duyệt.</p></div></body></html>'};
+  }
   if(type==='seller.approval.confirmed') {
     const url=origin+'/login?next=%2Fseller';
     return {subject:siteIdentity.name+' · Hồ sơ người bán đã được duyệt',

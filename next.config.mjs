@@ -48,6 +48,8 @@ export default async function nextConfig(phase) {
     await runFreeProjectMigration();
     const {runSellerApprovalEmailMigration}=await import('./scripts/apply-seller-approval-email.mjs');
     await runSellerApprovalEmailMigration();
+    const {runVerifiedMemberAdminEmailMigration}=await import('./scripts/apply-verified-member-admin-email.mjs');
+    await runVerifiedMemberAdminEmailMigration();
   }
   return {
     ...config,

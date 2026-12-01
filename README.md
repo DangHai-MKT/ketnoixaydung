@@ -65,3 +65,11 @@ Dùng cấu hình Resend hiện có trong Cấu hình hệ thống (hoặc RESEN
 Startup production tự tạo các bảng delivery/preferences còn thiếu từ 0020_seller_approval_email.sql; không thay đổi dữ liệu hiện có. Log: [seller-approval-email-0020] APPLIED/ALREADY_APPLIED và [seller-approval-email] ENABLED. Mỗi thông báo dùng một delivery duy nhất, gửi lại với cùng Idempotency-Key, tối đa 4 lần trong cửa sổ 12 giờ. CONFIGURATION_REQUIRED nghĩa là cần kiểm tra cấu hình email hoặc SITE_URL; RETRY_PENDING là chưa xử lý được hàng đợi. accepted là nhà cung cấp nhận yêu cầu, không khẳng định thư đã vào hộp thư đến.
 
 Kiểm thử không gửi email thật: node --test tests/account/notification-email.test.mjs; node tests/account/seller-approval-email-integration.mjs (chỉ PostgreSQL localhost construction_marketplace_migration_test).
+
+### Thông báo admin khi thành viên xác minh email
+
+Migration 0021_verified_member_admin_email.sql thêm trigger ghi thông báo user.registration.verified cùng transaction chuyển users.email_verified từ false sang true. Một audit marker theo user chống gửi lại nếu liên kết được mở lại hoặc email bị chuyển về chưa xác minh rồi xác minh lại. Không gửi bù cho các tài khoản đã xác minh trước khi triển khai. Thao tác xác minh thủ công có chuyển cờ email_verified cũng đi qua cùng cơ chế.
+
+Mỗi tài khoản super_admin đang hoạt động (trừ chính thành viên vừa xác minh) nhận một thông báo. Email có họ tên, email và thời điểm xác minh, cùng nút vào trang quản lý thành viên; tên thành viên được escape khi dựng HTML. Trước khi gửi, worker kiểm tra lại quyền super_admin và trạng thái admin. Dùng hàng đợi/email Resend, SITE_URL và cơ chế thử lại hiện có, không cần thêm biến môi trường. Worker nghiệp vụ xử lý cả email duyệt người bán và email thành viên đã xác minh; log chung hiện là [account-email].
+
+Kiểm thử giả lập: node tests/account/verified-member-admin-email-integration.mjs. Chỉ chạy trên PostgreSQL localhost construction_marketplace_migration_test; không gửi thư thật.
