@@ -2,18 +2,18 @@ import { AccessError } from '../auth/permissions';
 
 export const participantRoles = {
   investor: 'Chủ đầu tư', project_manager: 'Ban quản lý dự án', general_contractor: 'Tổng thầu thi công', main_contractor: 'Nhà thầu chính',
-  construction_contractor: 'Nhà thầu thi công', subcontractor: 'Nhà thầu phụ', consultant: 'Đơn vị tư vấn',
+  construction_contractor: 'Nhà thầu thi công', subcontractor: 'Nhà thầu phụ', consultant: 'Đơn vị tư vấn', design_consultant: 'Tư vấn thiết kế',
   supervisor: 'Tư vấn giám sát', supplier: 'Nhà cung cấp', unknown: 'Chưa xác định vai trò',
 } as const;
 export const participantStatuses = {
   unverified: 'Chưa xác minh', tendering: 'Đang mời thầu', announced: 'Đã công bố kết quả lựa chọn',
 } as const;
 export const maxProjectParticipants = 8;
-export const participantLimits = { name: 150, scope: 180, stage: 80, source: 240, checkedOn: 10, contact: 160, phone: 40, email: 320, address: 500 };
+export const participantLimits = { name: 300, scope: 180, stage: 80, source: 240, checkedOn: 10, contact: 160, phone: 40, email: 320, address: 500 };
 export type ProjectParticipant = {
   role: keyof typeof participantRoles; status: keyof typeof participantStatuses;
-} & Record<Exclude<keyof typeof participantLimits, 'phone' | 'email' | 'address'>, string> & {phone?: string; email?: string; address?: string};
-export const protectedParticipantKeys = ['name', 'contact', 'phone', 'email', 'address'] as const;
+} & Record<Exclude<keyof typeof participantLimits, 'phone' | 'email' | 'address'>, string> & {phone?: string; email?: string; address?: string; companyId?: string};
+export const protectedParticipantKeys = ['name', 'contact', 'phone', 'email', 'address', 'companyId'] as const;
 
 export function projectParticipants(value: unknown): ProjectParticipant[] {
   if (value === undefined) return [];
@@ -22,7 +22,7 @@ export function projectParticipants(value: unknown): ProjectParticipant[] {
   return value.map(item => {
     if (!item || typeof item !== 'object' || Array.isArray(item)) throw invalid();
     const row = item as Record<string, unknown>;
-    if (Object.keys(row).some(key => key !== 'role' && key !== 'status' && !Object.hasOwn(participantLimits, key))
+    if (Object.keys(row).some(key => key !== 'role' && key !== 'status' && key !== 'companyId' && !Object.hasOwn(participantLimits, key))
       || typeof row.role !== 'string' || !Object.hasOwn(participantRoles, row.role)
       || typeof row.status !== 'string' || !Object.hasOwn(participantStatuses, row.status)) throw invalid();
     const fields = Object.fromEntries(Object.entries(participantLimits).map(([key, limit]) => {
@@ -41,8 +41,9 @@ export function projectParticipants(value: unknown): ProjectParticipant[] {
     if (row.status === 'announced' && (!fields.source || !fields.checkedOn)) {
       throw new AccessError(400, 'Kết quả lựa chọn đã công bố cần có nguồn và ngày đối chiếu.');
     }
+    if(row.companyId!==undefined&&(typeof row.companyId!=='string'||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(row.companyId)))throw invalid();
     const {phone,email,address,...existing} = fields;
-    return { ...existing, ...(phone ? {phone} : {}), ...(email ? {email} : {}), ...(address ? {address} : {}), role: row.role as ProjectParticipant['role'], status: row.status as ProjectParticipant['status'] };
+    return { ...existing, ...(row.companyId?{companyId:String(row.companyId).toLowerCase()}:{}), ...(phone ? {phone} : {}), ...(email ? {email} : {}), ...(address ? {address} : {}), role: row.role as ProjectParticipant['role'], status: row.status as ProjectParticipant['status'] };
   });
 }
 

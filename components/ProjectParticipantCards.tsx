@@ -1,3 +1,5 @@
+import {companyPath} from '../lib/site/company-display';
+import Icon from './MarketplaceIcon';
 import { participantRoles, participantStatuses, type ProjectParticipant } from '../lib/projects/participants';
 import ProjectContactActions from './ProjectContactActions';
 
@@ -5,11 +7,11 @@ export default function ProjectParticipantCards({ participants, showContactActio
   participants: ProjectParticipant[]; showContactActions?: boolean;
 }) {
   if (!participants.length) return null;
-  return <section className="project-participants">
-    <h3>Các bên tham gia dự án</h3>
+  return <section className="project-participants pp-view" data-nosnippet>
+    <h3>Các đơn vị tham gia dự án</h3><p className="pp-hint">Vai trò và hạng mục do người đăng khai báo. Hồ sơ trong danh bạ giúp bạn tìm hiểu thêm về doanh nghiệp.</p>
     <div className="project-participant-grid">
       {participants.map((row, index) => <article className="project-participant-card" key={index}>
-        <header><span>{participantRoles[row.role]}</span><h4>{row.name}</h4></header>
+        <header><span>{participantRoles[row.role]}</span><h4>{row.name}</h4><small className="pp-declaration">Do người đăng khai báo · Chưa xác minh sự tham gia</small></header>
         <dl>
           {row.scope && <div><dt>Hạng mục</dt><dd>{row.scope}</dd></div>}
           {row.stage && <div><dt>Giai đoạn</dt><dd>{row.stage}</dd></div>}
@@ -21,6 +23,7 @@ export default function ProjectParticipantCards({ participants, showContactActio
           {row.phone && <div><dt>Điện thoại liên hệ</dt><dd>{row.phone}</dd></div>}
           {row.email && <div><dt>Email liên hệ</dt><dd>{row.email}</dd></div>}
         </dl>
+        {row.companyId&&<a className="pp-company-link" href={companyPath(row.companyId)}><Icon name="industrial" size={18}/><span>Xem hồ sơ doanh nghiệp</span><span aria-hidden="true">→</span></a>}
         {showContactActions && <ProjectContactActions phone={row.phone} email={row.email} />}
       </article>)}
     </div>

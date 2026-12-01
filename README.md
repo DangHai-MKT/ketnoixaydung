@@ -73,3 +73,13 @@ Migration 0021_verified_member_admin_email.sql thêm trigger ghi thông báo use
 Mỗi tài khoản super_admin đang hoạt động (trừ chính thành viên vừa xác minh) nhận một thông báo. Email có họ tên, email và thời điểm xác minh, cùng nút vào trang quản lý thành viên; tên thành viên được escape khi dựng HTML. Trước khi gửi, worker kiểm tra lại quyền super_admin và trạng thái admin. Dùng hàng đợi/email Resend, SITE_URL và cơ chế thử lại hiện có, không cần thêm biến môi trường. Worker nghiệp vụ xử lý cả email duyệt người bán và email thành viên đã xác minh; log chung hiện là [account-email].
 
 Kiểm thử giả lập: node tests/account/verified-member-admin-email-integration.mjs. Chỉ chạy trên PostgreSQL localhost construction_marketplace_migration_test; không gửi thư thật.
+
+### Kết nối đơn vị tham gia dự án với danh bạ doanh nghiệp
+
+Tại bước Thông tin để bán, người bán đã xác minh tìm doanh nghiệp theo tên, MST hoặc tỉnh/thành (có hỗ trợ không dấu), chọn vai trò và nhập hạng mục. Tối đa 8 đơn vị; vẫn cho nhập tay. companyId chỉ nhận UUID, được kiểm tra với doanh nghiệp công khai tại máy chủ; tên đơn vị được lấy từ bản ghi thực tế. Mối liên hệ được lưu trong project_private_data của từng phiên bản, không đưa vào projection công khai hoặc JSON-LD. Khi một doanh nghiệp tạm ẩn, liên kết cũ trong bản nháp được giữ để người đăng sửa hoặc chuyển sang nhập tay.
+
+Thẻ đơn vị trong nội dung được cấp quyền có nút xem hồ sơ doanh nghiệp và nhãn Do người đăng khai báo. Việc chọn danh bạ không xác minh doanh nghiệp tham gia dự án. Trang doanh nghiệp có mục Các dự án bạn được quyền xem: người mua chỉ thấy snapshot của đơn completed; chủ dự án và người có quyền kiểm duyệt thấy phiên bản công bố được phép xem. Không trả tên dự án, vai trò, hạng mục hay số lượng quan hệ cho khách không có quyền. Danh bạ/liên hệ doanh nghiệp vẫn miễn phí như trước.
+
+Migration 0022_project_company_links.sql chỉ thêm GIN index cho truy vấn companyId trong participants; tự áp dụng production và không đổi dữ liệu hoặc thu phí. Không cần thêm biến môi trường. Log: [project-company-links-0022] APPLIED/ALREADY_APPLIED.
+
+Kiểm thử: node --test tests/projects/company-participants.test.mjs; node tests/projects/company-participants-integration.mjs (chỉ localhost construction_marketplace_migration_test). --seed-ui tạo tài khoản/dữ liệu giả lập và ghi session vào tmp/company-participants-ui, không đưa file này lên Git.

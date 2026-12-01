@@ -1,4 +1,5 @@
 import 'server-only';
+import {validateParticipantCompanies} from './project-companies';
 import { createHash } from 'node:crypto';
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { db } from '../db/client';
@@ -27,6 +28,8 @@ function publicFields(input: ProjectInput) {
   return fields;
 }
 async function savePrivate(tx: Parameters<Parameters<typeof db.transaction>[0]>[0], versionId: string, input: ProjectInput, priorConfirmation?: Date | null) {
+  const [previous]=await tx.select({data:projectPrivateData.privateData}).from(projectPrivateData).where(eq(projectPrivateData.projectVersionId,versionId));
+  if(Array.isArray(input.privateData.participants))input.privateData.participants=await validateParticipantCompanies(tx,input.privateData.participants,readProjectParticipants(previous?.data.participants));
   const confirmedAt = priorConfirmation ?? (input.rightsConfirmed ? new Date() : null);
   await tx.insert(projectPrivateData).values({ projectVersionId: versionId, privateData: input.privateData,
     dataRightsConfirmedAt: confirmedAt, dataRightsDeclaration: input.rightsDeclaration })

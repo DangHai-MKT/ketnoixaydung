@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {randomUUID,randomBytes} from 'node:crypto';
+import dotenv from 'dotenv';
+import pg from 'pg';
+import {applyProjectCompanyLinks} from '../../scripts/apply-project-company-links.mjs';
+const env=dotenv.parse(readFileSync('.env.local')),url=new URL(env.DATABASE_URL);
+assert(['127.0.0.1','localhost'].includes(url.hostname));assert.equal(url.pathname,'/construction_marketplace_migration_test');Object.assign(process.env,env);
+await import('../../scripts/register-typescript-runtime.mjs');
+const {pool}=await import('../../db/client.ts');
+const {createProject,updateDraft,projectDetail}=await import('../../services/project-listings.ts');
+const {searchProjectCompanies,listAccessibleCompanyProjects}=await import('../../services/project-companies.ts');
+const c=new pg.Client({connectionString:env.DATABASE_URL,password:env.PGPASSWORD||undefined});await c.connect();
+try{
+ console.log('Migration:',await applyProjectCompanyLinks(c,'construction_marketplace_migration_test'));assert.equal(await applyProjectCompanyLinks(c,'construction_marketplace_migration_test'),'ALREADY_APPLIED');await assert.rejects(applyProjectCompanyLinks(c,'wrong_database'),/WRONG_DATABASE/);
+ const token=randomUUID(),seller=randomUUID(),buyer=randomUUID(),stranger=randomUUID(),admin=randomUUID(),company=randomUUID(),hidden=randomUUID();
+ const taxCode='0'+String(parseInt(token.slice(0,8),16)%1000000000).padStart(9,'0');
+ const sellerEmail='qa-company-seller-'+token+'@example.invalid';
+ await c.query('BEGIN');for(const [id,label]of [[seller,'seller'],[buyer,'buyer'],[stranger,'stranger'],[admin,'admin']])await c.query("INSERT INTO users(id,email,display_name,email_verified) VALUES($1,$2,$3,true)",[id,id===seller?sellerEmail:'qa-company-'+label+'-'+token+'@example.invalid','QA company '+label]);
+ await c.query("INSERT INTO user_roles(user_id,role) VALUES($1,'seller'),($2,'super_admin')",[seller,admin]);
+ await c.query("INSERT INTO seller_profiles(user_id,seller_type,legal_name,verification_status) VALUES($1,'individual','QA company seller','verified')",[seller]);
+ for(const [id,isPublished]of [[company,true],[hidden,false]])await c.query("INSERT INTO partner_companies(id,identity_key,name,trade,province,tax_code,source_url,profile,published_at,imported_by) VALUES($1,$2,$3,'Thiết kế; Thi công','Đồng Nai',$4,'https://example.invalid/qa','{}',CASE WHEN $5 THEN now() END,$6)",[id,'qa-company-'+id,'QA Chánh Nghĩa '+token,isPublished?taxCode:'9'+taxCode.slice(1),isPublished,seller]);await c.query('COMMIT');
+ const actor={id:seller,status:'active',roles:['seller','buyer'],email:sellerEmail,displayName:'QA seller'};
+ const results=await searchProjectCompanies('chanh nghia '+token);assert.equal(results.length,1);assert.equal(results[0].id,company);assert.deepEqual(Object.keys(results[0]).sort(),['id','name','province','taxCode','trade'].sort());assert.equal((await searchProjectCompanies(taxCode)).some(r=>r.id===company),true);
+ const participant={companyId:company,name:'FORGED_DIRECTORY_NAME',role:'main_contractor',scope:'Móng cọc phiên bản 1',status:'unverified',stage:'',source:'',checkedOn:'',contact:''};
+ const input={requestId:randomUUID(),title:'QA Dự án kết nối '+token.slice(0,8),category:'industrial',provinceCode:'HN',projectStage:'Thiết kế',publicSummary:'Dự án giả lập cho kiểm tra liên kết doanh nghiệp.',pricePoints:'0',privateData:{participants:[participant]},rightsConfirmed:true,rightsDeclaration:'Dữ liệu kiểm thử được phép dùng.'};
+ const made=await createProject(actor,input),detail=await projectDetail(actor,made.id);const version=detail.version.id;
+ assert.equal(detail.participants[0].companyId,company);assert.equal(detail.participants[0].name,'QA Chánh Nghĩa '+token);
+ const bad=randomUUID();await assert.rejects(createProject(actor,{...input,requestId:bad,privateData:{participants:[{...participant,companyId:hidden}]}}),/tạm ẩn/);assert.equal((await c.query('SELECT id FROM projects WHERE id=$1',[bad])).rowCount,0);
+ await assert.rejects(createProject(actor,{...input,requestId:randomUUID(),privateData:{participants:[{...participant,companyId:randomUUID()}]}}),/không còn/);
+ await c.query("UPDATE project_versions SET submission_status='published',approved_at=now() WHERE id=$1",[version]);await c.query("UPDATE projects SET status='published',current_version=1,working_version=NULL WHERE id=$1",[made.id]);
+ const order=randomUUID();await c.query("INSERT INTO purchase_orders(id,buyer_id,seller_id,project_id,project_version_id,price_points,fee_bps,fee_points,seller_points,status,completed_at,idempotency_key) VALUES($1,$2,$3,$4,$5,0,0,0,0,'completed',now(),$6)",[order,buyer,seller,made.id,version,'qa-company-'+token]);
+ const v2=randomUUID();await c.query("INSERT INTO project_versions(id,project_id,version_no,title,category,public_summary,price_points,submission_status,submitted_by) SELECT $1,project_id,2,title,category,public_summary,price_points,'draft',submitted_by FROM project_versions WHERE id=$2",[v2,version]);
+ await c.query("INSERT INTO project_private_data(project_version_id,private_data,data_rights_confirmed_at) SELECT $1,jsonb_set(private_data,'{participants,0,scope}','\"DRAFT_SCOPE_SECRET\"'),now() FROM project_private_data WHERE project_version_id=$2",[v2,version]);await c.query('UPDATE projects SET working_version=2 WHERE id=$1',[made.id]);
+ const asActor=(id,roles=['buyer'])=>({id,status:'active',roles,email:'qa@example.invalid',displayName:'QA'});
+ assert.deepEqual(await listAccessibleCompanyProjects(null,company),[]);assert.deepEqual(await listAccessibleCompanyProjects(asActor(stranger,['super_admin']),company),[]);
+ const owned=await listAccessibleCompanyProjects(asActor(buyer),company);assert.equal(owned.length,1);assert.equal(owned[0].versionNo,1);assert.equal(owned[0].participants[0].scope,'Móng cọc phiên bản 1');assert(owned[0].href.includes(order));assert(!JSON.stringify(owned).includes('DRAFT_SCOPE_SECRET'));
+ assert.equal((await listAccessibleCompanyProjects(actor,company))[0].versionNo,1);assert((await listAccessibleCompanyProjects(actor,company))[0].href.endsWith('?version='+version));assert.equal((await listAccessibleCompanyProjects(asActor(admin,['super_admin']),company))[0].versionNo,1);
+ await c.query("UPDATE users SET status='suspended' WHERE id=$1",[buyer]);assert.deepEqual(await listAccessibleCompanyProjects(asActor(buyer),company),[]);await c.query("UPDATE users SET status='active' WHERE id=$1",[buyer]);
+ await c.query('UPDATE partner_companies SET published_at=NULL WHERE id=$1',[company]);const body={...input,versionId:v2,revision:detail.project.revision,privateData:{participants:[participant]}};delete body.requestId;await updateDraft(actor,made.id,body);assert.equal((await projectDetail(actor,made.id)).participants[0].name,'QA Chánh Nghĩa '+token);await c.query('UPDATE partner_companies SET published_at=now() WHERE id=$1',[company]);
+ if(process.argv.includes('--seed-ui')){const {hashPassword}=await import('better-auth/crypto');const password=randomBytes(20).toString('base64url');await c.query('INSERT INTO account(id,account_id,provider_id,user_id,password) VALUES($1,$2::uuid::text,\'credential\',$2::uuid,$3)',[randomUUID(),seller,await hashPassword(password)]);const row=(await c.query('SELECT public_slug FROM partner_companies WHERE id=$1',[company])).rows[0];await mkdir('tmp/company-participants-ui',{recursive:true});await writeFile('tmp/company-participants-ui/session.json',JSON.stringify({email:sellerEmail,password,projectId:made.id,companyId:company,companySlug:row.public_slug,query:token,name:'QA Chánh Nghĩa '+token}),{mode:0o600});}
+ console.log('PASS published-only accentless search, canonical company identity, hidden/missing ID rejection, protected snapshot links, buyer/owner/admin access, stranger and suspended exclusion, draft isolation, retained hidden association.');
+}finally{await c.query('ROLLBACK').catch(()=>{});await c.end();await pool.end();}
