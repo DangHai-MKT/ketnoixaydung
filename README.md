@@ -55,3 +55,13 @@ với tên cơ sở dữ liệu thử đã xác nhận, không dùng hàm chạy
 Người bán có thể chọn Miễn phí hoặc nhập giá 0. Khách đăng nhập nhận quyền xem đúng phiên bản đã duyệt và dùng lại trang Dự án đã mua/hội thoại. Không cần ví có điểm; không tạo bút toán, phí nền tảng hoặc khoản thu người bán. Các đơn trả phí trước đây không thay đổi.
 
 Khi khởi động production, ứng dụng tự áp dụng 0019_free_projects.sql trong transaction với kiểm tra đúng database ketnoixaydungvn_db. Log thành công: [free-projects-0019] APPLIED hoặc ALREADY_APPLIED. Không cần biến môi trường mới. Kiểm thử cơ sở dữ liệu localhost: node tests/finance/free-project-integration.mjs (chỉ cho phép construction_marketplace_migration_test).
+
+### Email xác nhận duyệt người bán
+
+Khi duyệt hồ sơ tại Quản trị người bán hoặc xác thực thủ công vai trò người bán, ứng dụng tạo thông báo seller.approval.confirmed ngay trong transaction phê duyệt. Sau khi transaction hoàn tất, route dùng after để xử lý email; tiến trình production cũng kiểm tra lại hàng đợi mỗi phút. Email này là thông báo kết quả hồ sơ, không phụ thuộc tùy chọn email cập nhật dự án/hồ sơ. Không gửi bù cho các quyết định cũ.
+
+Dùng cấu hình Resend hiện có trong Cấu hình hệ thống (hoặc RESEND_API_KEY/AUTH_EMAIL_FROM) và SITE_URL là tên miền HTTPS chính thức. Email gồm bản văn bản và HTML với nút vào /login?next=%2Fseller. Không gửi mail thật trên localhost/môi trường auth test. Không cần bật NOTIFICATION_EMAIL_ENABLED hay NOTIFICATION_EMAIL_SEND_LIVE cho email xác nhận duyệt này.
+
+Startup production tự tạo các bảng delivery/preferences còn thiếu từ 0020_seller_approval_email.sql; không thay đổi dữ liệu hiện có. Log: [seller-approval-email-0020] APPLIED/ALREADY_APPLIED và [seller-approval-email] ENABLED. Mỗi thông báo dùng một delivery duy nhất, gửi lại với cùng Idempotency-Key, tối đa 4 lần trong cửa sổ 12 giờ. CONFIGURATION_REQUIRED nghĩa là cần kiểm tra cấu hình email hoặc SITE_URL; RETRY_PENDING là chưa xử lý được hàng đợi. accepted là nhà cung cấp nhận yêu cầu, không khẳng định thư đã vào hộp thư đến.
+
+Kiểm thử không gửi email thật: node --test tests/account/notification-email.test.mjs; node tests/account/seller-approval-email-integration.mjs (chỉ PostgreSQL localhost construction_marketplace_migration_test).

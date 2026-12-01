@@ -28,7 +28,7 @@ export function activeDocuments(tx: SellerTx, profileId: string) {
 export async function recordSellerEvent(tx: SellerTx, actorId: string, profile: SellerProfile, action: string, notify = true) {
   await tx.insert(auditLogs).values({ actorId, action, entityType: 'seller_profile', entityId: profile.id,
     metadata: { revision: profile.revision, status: profile.verificationStatus } });
-  if (notify) await tx.insert(notifications).values({ userId: profile.userId, type: action,
-    title: 'Cập nhật hồ sơ người bán', body: 'Hồ sơ người bán có cập nhật mới. Vui lòng mở trang hồ sơ để xem trạng thái và hướng dẫn.',
-    data: { applicationId: profile.id, href: '/seller/application' } });
+  if (notify) await tx.insert(notifications).values({ userId: profile.userId, type: action==='seller.review.approve'?'seller.approval.confirmed':action,
+    title: action==='seller.review.approve'?'Hồ sơ người bán đã được duyệt':'Cập nhật hồ sơ người bán', body: action==='seller.review.approve'?'Bạn đã được phê duyệt làm người bán. Truy cập tài khoản để đăng và quản lý dự án.':'Hồ sơ người bán có cập nhật mới. Vui lòng mở trang hồ sơ để xem trạng thái và hướng dẫn.',
+    data: { applicationId: profile.id, href: action==='seller.review.approve'?'/seller':'/seller/application' } });
 }

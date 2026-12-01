@@ -5,6 +5,12 @@ export {sellerEvents,projectEvents};
 export type EmailGroup='seller'|'project';
 
 export function notificationEmailTemplate(type:string,origin:string,href?:string|null) {
+  if(type==='seller.approval.confirmed') {
+    const url=origin+'/login?next=%2Fseller';
+    return {subject:siteIdentity.name+' · Hồ sơ người bán đã được duyệt',
+      text:'Chúc mừng! Hồ sơ đăng ký người bán của bạn đã được phê duyệt trên '+siteIdentity.name+'.\n\nBạn có thể truy cập tài khoản người bán để đăng thông tin dự án, quản lý tin đăng và trao đổi với khách hàng.\n\nTruy cập tài khoản người bán: '+url+'\n\nNếu đã đăng nhập, bạn sẽ được chuyển đến khu vực người bán.',
+      html:'<!doctype html><html lang="vi"><body style="margin:0;background:#f2f6fc;font-family:Arial,Helvetica,sans-serif;color:#153457"><div style="max-width:560px;margin:32px auto;padding:32px;background:#fff;border-radius:16px;border-top:5px solid #1763dc"><p style="color:#1763dc;font-weight:bold">KẾT NỐI XÂY DỰNG</p><h1 style="font-size:26px;line-height:1.4">Hồ sơ người bán đã được duyệt</h1><p style="line-height:1.7">Chúc mừng! Bạn đã được phê duyệt trở thành người bán trên Kết Nối Xây Dựng.</p><p style="line-height:1.7">Truy cập tài khoản để đăng thông tin dự án, quản lý tin đăng và trao đổi với khách hàng.</p><p style="margin:28px 0"><a href="'+url+'" style="display:inline-block;padding:14px 22px;background:#1763dc;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold">Truy cập tài khoản người bán</a></p><p style="font-size:13px;color:#536b84;line-height:1.6">Đăng nhập bằng tài khoản bạn đã dùng để đăng ký hồ sơ. Đây là email thông báo kết quả xét duyệt.</p></div></body></html>'};
+  }
   if(type==='project.watch.published')return {subject:`${siteIdentity.name} · Có dự án mới trong lĩnh vực theo dõi`,
     text:'Một dự án mới đã được công bố trong lĩnh vực bạn theo dõi.\n\n'+origin+
       (href&&/^\/projects\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(href)?href:'/account/notifications')+
@@ -23,7 +29,7 @@ export function notificationEmailTemplate(type:string,origin:string,href?:string
   return null;
 }
 
-export type EmailPayload={from:string;to:string[];subject:string;text:string};
+export type EmailPayload={from:string;to:string[];subject:string;text:string;html?:string};
 export type DeliveryResult={status:'accepted';providerId:string}|{status:'retry'|'failed';reason:string};
 
 export async function sendResendNotification(apiKey:string,payload:EmailPayload,key:string,transport=fetch):Promise<DeliveryResult> {

@@ -8,18 +8,18 @@ import {projectWatchEnabled} from './project-watch';
 
 const seller=sql.join(sellerEvents.map(value=>sql`${value}`),sql`,`);
 const project=sql.join(projectEvents.map(value=>sql`${value}`),sql`,`);
-const optedIn=()=>sql`u.status='active' AND u.email_verified AND (
+const optedIn=()=>sql`u.status='active' AND ((n.type='seller.approval.confirmed' AND EXISTS(SELECT 1 FROM seller_profiles sp JOIN user_roles ur ON ur.user_id=sp.user_id AND ur.role='seller' WHERE sp.user_id=u.id AND sp.verification_status='verified')) OR (u.email_verified AND (
   (n.type IN (${seller}) AND n.created_at >= p.seller_enabled_at)
   OR (n.type IN (${project}) AND n.created_at >= p.project_enabled_at)
   ${projectWatchEnabled()?sql`OR (n.type='project.watch.published' AND EXISTS(
     SELECT 1 FROM project_watch_alerts a JOIN project_watch_periods w ON w.id=a.period_id
     JOIN projects live ON live.id=a.project_id
     WHERE a.notification_id=n.id AND a.user_id=u.id AND w.email_enabled AND w.ends_at>now() AND live.status='published'
-  ))`:sql.empty()})`;
+  ))`:sql.empty()})))`;
 const digest=(payload:EmailPayload)=>createHash('sha256').update(JSON.stringify(payload)).digest('hex');
 type Candidate={id:string;type:string;email:string;href:string|null};
 type Claim=Candidate & {token:string;attempts:number;hash:string;payload:EmailPayload};
-type Options={origin:string;from:string;limit:number;recipientId?:string;deliver:(payload:EmailPayload,key:string)=>Promise<DeliveryResult>};
+type Options={approvalOnly?:boolean;origin:string;from:string;limit:number;recipientId?:string;deliver:(payload:EmailPayload,key:string)=>Promise<DeliveryResult>};
 
 function message(candidate:Candidate,from:string,origin:string) {
   const template=notificationEmailTemplate(candidate.type,origin,candidate.href);
@@ -35,6 +35,7 @@ async function claimOne(options:Options):Promise<Claim|null> {
       JOIN users u ON u.id=n.user_id
       LEFT JOIN notification_email_deliveries d ON d.notification_id=n.id
       WHERE n.created_at BETWEEN now()-interval '12 hours' AND now() AND ${optedIn()}
+        ${options.approvalOnly?sql`AND n.type='seller.approval.confirmed'`:sql.empty()}
         ${options.recipientId?sql`AND n.user_id=${options.recipientId}`:sql.empty()}
         AND (d.notification_id IS NULL OR (d.state IN ('retry','sending') AND d.attempts<4
           AND d.next_attempt_at<=now() AND d.first_attempt_at>now()-interval '12 hours'))
@@ -74,7 +75,7 @@ async function expire(recipientId?:string) {
 }
 
 export async function processNotificationEmails(options:Options) {
-  if(!notificationEmailEnabled())throw new Error('Notification email is disabled.');
+  if(!options.approvalOnly&&!notificationEmailEnabled())throw new Error('Notification email is disabled.');
   if(!Number.isInteger(options.limit)||options.limit<1||options.limit>30)throw new Error('Invalid batch limit.');
   await expire(options.recipientId);
   const stats={accepted:0,retry:0,failed:0,skipped:0};

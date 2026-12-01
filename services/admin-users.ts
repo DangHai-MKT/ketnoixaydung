@@ -41,7 +41,7 @@ export async function manuallyApproveAccount(actor:Actor,targetId:string,input:u
     await tx.insert(userRoles).values((data.role==='seller'?['buyer','seller']:['buyer']).map(role=>({userId:targetId,role}))).onConflictDoNothing();
     await tx.update(users).set({updatedAt:now}).where(eq(users.id,targetId));
     await tx.insert(auditLogs).values({actorId:actor.id,entityType:'user',entityId:targetId,action:'user.access.manually_verified',reason:data.reason,metadata:{role:data.role,method:'admin_manual',sourceUpdatedAt:data.updatedAt,sourceProfileRevision:data.profileRevision}});
-    await tx.insert(notifications).values({userId:targetId,type:'user.access.manually_verified',title:'Tài khoản được xác thực thủ công',body:data.role==='seller'?'Quản trị viên đã xác thực người bán. Bạn có thể sử dụng khu vực nhà cung cấp.':'Quản trị viên đã xác thực tài khoản người mua.',data:{href:data.role==='seller'?'/seller':'/account'}});
+    await tx.insert(notifications).values({userId:targetId,type:data.role==='seller'?'seller.approval.confirmed':'user.access.manually_verified',title:data.role==='seller'?'Hồ sơ người bán đã được duyệt':'Tài khoản được xác thực thủ công',body:data.role==='seller'?'Quản trị viên đã xác thực người bán. Bạn có thể sử dụng khu vực nhà cung cấp.':'Quản trị viên đã xác thực tài khoản người mua.',data:{href:data.role==='seller'?'/seller':'/account'}});
     return {ok:true,changed:true};
   });
 }

@@ -46,6 +46,8 @@ export default async function nextConfig(phase) {
     await runPublicSlugMigration();
     const {runFreeProjectMigration}=await import('./scripts/apply-free-projects.mjs');
     await runFreeProjectMigration();
+    const {runSellerApprovalEmailMigration}=await import('./scripts/apply-seller-approval-email.mjs');
+    await runSellerApprovalEmailMigration();
   }
   return {
     ...config,
