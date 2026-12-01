@@ -136,19 +136,18 @@ export default function ProjectEditor({id,mode='edit',versionId,initialStep=1}:{
  {step===2&&!detail&&<section className="project-editor-section"><h2>2. Ảnh và tệp</h2><p>Bấm <strong>Lưu bản nháp</strong> bên dưới để bắt đầu thêm ảnh và tài liệu.</p></section>}
  {step===3&&<section className="project-editor-section project-protected-section">
   <h2>Người mua sẽ nhận được gì?</h2>
-  <p>Điền những gì bạn biết. Số điện thoại, email và địa chỉ chính xác chỉ mở cho người mua sau khi thanh toán. Kiểm duyệt viên xem được để xét duyệt.</p>
+  <p>Điền những gì bạn biết. Số điện thoại, email và vị trí công trình chỉ hiển thị cho khách đã được cấp quyền xem. Kiểm duyệt viên xem được để xét duyệt.</p>
   <div className="project-form-grid">
    {[['investorName','Chủ đầu tư'],['contactPerson','Người liên hệ'],['contactPhone','Số điện thoại'],['contactEmail','Email']].map(([key,label])=>
     <label key={key}>{label}<input value={privateData[key]||''} maxLength={500} type={key==='contactPhone'?'tel':'text'}
       onChange={event=>{setPrivateData({...privateData,[key]:event.target.value});setDirty(true);}}/></label>)}
   </div>
-  <details className="project-editor-extra">
-   <summary>Thêm nhà thầu, địa chỉ hoặc thông tin kỹ thuật</summary>
-   <div className="project-form-grid">{Object.entries(privateLabels).filter(([key])=>!['investorName','contactPerson','contactPhone','contactEmail'].includes(key)).map(([key,label])=>
+  <div className="project-editor-extra">
+   <div className="project-form-grid">{Object.entries(privateLabels).filter(([key])=>!['investorName','contactPerson','contactPhone','contactEmail','projectReference','packageScope','technicalNotes'].includes(key)).map(([key,label])=>
     <label key={key}>{label}<textarea rows={key.endsWith('Notes')?3:2} maxLength={key.endsWith('Notes')?5000:500}
       value={privateData[key]||''} onChange={event=>{setPrivateData({...privateData,[key]:event.target.value});setDirty(true);}}/></label>)}</div>
    <ProjectParticipantEditor rows={participants} onChange={rows=>{setParticipants(rows);setDirty(true);}}/>
-  </details>
+  </div>
   <h3>Nguồn thông tin</h3>
   <label>Chọn nguồn có sẵn<select value="" onChange={event=>{if(event.target.value)updateFields({rightsDeclaration:event.target.value});}}>
    <option value="">Chọn một mẫu hoặc tự ghi bên dưới</option>{rightsOptions.map(option=><option key={option}>{option}</option>)}
@@ -158,7 +157,7 @@ export default function ProjectEditor({id,mode='edit',versionId,initialStep=1}:{
     <label className="project-check"><input type="checkbox" checked={rights} onChange={event=>{setRights(event.target.checked);setDirty(true);}}/>Tôi có quyền cung cấp các thông tin và tài liệu này.</label>}
  </section>}
  {step===4&&<section className="project-editor-section"><h2>Bạn muốn bán thông tin với giá bao nhiêu?</h2><p>Chọn Miễn phí hoặc nhập số POINT bạn muốn bán.</p><details className="project-editor-extra"><summary>Xem gợi ý giá</summary><ProjectPriceSuggestion key={JSON.stringify(priceContext)} context={priceContext} disabled={disabled} onApply={pricePoints=>updateFields({pricePoints})}/></details>{field('pricePoints','Giá bán (POINT)')}<div className="p2-quick-chips" role="group" aria-label="Chọn nhanh mức giá"><span>Chọn nhanh</span>{quickPrices.map(price=><button key={price} type="button" aria-pressed={fields.pricePoints===price} onClick={()=>updateFields({pricePoints:price})}>{price==='0'?'Miễn phí':formatPoints(price)+' POINT'}</button>)}</div><p className="p2-note">Nhập 0 để cung cấp miễn phí. Giá là số nguyên không âm. Người mua dùng POINT để mua quyền truy cập nội dung của đúng phiên bản đã duyệt. Giá của tin đã công bố chỉ đổi sau khi bản đề xuất được duyệt.</p></section>}
- {step===5&&<section className="project-editor-section"><h2>5. Kiểm tra trước khi gửi</h2>{issues.length?<div className="p2-validation"><strong>Cần hoàn thiện {issues.length} mục</strong><ul>{issues.map(issue=><li key={issue}>{issue}</li>)}</ul></div>:<p className="identity-success">Thông tin cơ bản đã đầy đủ. Kiểm tra lại nội dung và tệp trước khi gửi.</p>}<p>{dirty?'Bạn đang có thay đổi chưa lưu.':'Bản nháp đã lưu có thể được xem trước và gửi xét duyệt.'}</p><details><summary>Rà soát thông tin bảo vệ của riêng bạn</summary><dl className="identity-details">{Object.entries(privateLabels).map(([key,label])=><div key={key}><dt>{label}</dt><dd>{privateData[key]||'Chưa cung cấp'}</dd></div>)}</dl></details></section>}
+ {step===5&&<section className="project-editor-section"><h2>5. Kiểm tra trước khi gửi</h2>{issues.length?<div className="p2-validation"><strong>Cần hoàn thiện {issues.length} mục</strong><ul>{issues.map(issue=><li key={issue}>{issue}</li>)}</ul></div>:<p className="identity-success">Thông tin cơ bản đã đầy đủ. Kiểm tra lại nội dung và tệp trước khi gửi.</p>}<p>{dirty?'Bạn đang có thay đổi chưa lưu.':'Bản nháp đã lưu có thể được xem trước và gửi xét duyệt.'}</p><details><summary>Rà soát thông tin bảo vệ của riêng bạn</summary><dl className="identity-details">{Object.entries(privateLabels).filter(([key])=>!['projectReference','packageScope','technicalNotes'].includes(key)).map(([key,label])=><div key={key}><dt>{label}</dt><dd>{privateData[key]||'Chưa cung cấp'}</dd></div>)}</dl></details></section>}
  <div className="p2-save-bar"><span>{dirty?'● Có thay đổi chưa lưu':detail?'✓ Đã lưu bản nháp':'Bắt đầu bản nháp mới'}</span><button className={`button ${step<5?'button-secondary':'button-primary'}`} type="submit">{pending?'Đang lưu…':'Lưu bản nháp'}</button>{step>1&&<button type="button" className="button button-secondary" onClick={()=>goToStep(step-1)}>← Quay lại</button>}{step<5&&<button type="submit" value="continue" className="button button-primary">{id&&!dirty?(step===2&&detail?.files.length===0?'Bỏ qua ảnh và tài liệu':'Tiếp tục'):'Lưu và tiếp tục'} →</button>}</div>
  </fieldset></form>}
  {editing&&step===2&&detail&&<ProjectFileUpload detail={detail} disabled={dirty||pending} onBusy={setFileBusy} onSaved={async()=>{await load();setNotice('Đã lưu tệp.');}}/>}
