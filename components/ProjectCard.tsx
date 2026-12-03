@@ -10,6 +10,7 @@ export default function ProjectCard({ project, priority = false }: { project: Pu
     <span className="market-image-badge">Đã kiểm duyệt</span></a>
     <div className="market-project-body"><div className="market-project-labels"><span className="market-category">{Object.hasOwn(categoryLabels, project.category) ? categoryLabels[project.category] : project.category}</span>
       {project.purchased && <span className="market-purchased-badge"><span aria-hidden="true">✓</span> Đã mua</span>}</div>
+      {project.progress?.freshness==='stale'&&<small className="market-progress-stale">Tiến độ cần cập nhật</small>}
       <h3><a href={projectPath(project)}>{project.title}</a></h3><p className="market-location">⌖ {[project.districtName, project.provinceCode].filter(Boolean).join(', ') || 'Đang cập nhật địa điểm'}</p>
       <p className="market-summary">{project.publicSummary}</p><div className="market-card-price"><strong>{project.pricePoints==='0'?'Miễn phí':formatPoints(project.pricePoints)+' POINT'}</strong><span>{project.projectStage || 'Chưa cập nhật giai đoạn'}</span></div>
       <p className="market-updated">{project.publishedAt ? `Công bố: ${new Date(String(project.publishedAt)).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}` : 'Thông tin công khai'}</p></div>

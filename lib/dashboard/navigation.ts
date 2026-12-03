@@ -20,7 +20,7 @@ export function dashboardNavigation(mode: DashboardMode, roles: readonly Role[],
     return [{ label: 'Tổng quan', href: '/admin', icon: 'dashboard' },
       ...(support ? [{ label: 'Tìm đối tác', href: '/admin/partner-requests', icon: 'users' }] : []),
       ...(moderator ? [{ label: 'Quản lý dự án', href: '/admin/projects', icon: 'file', children: [
-        { label: 'Dự án chờ duyệt', href: '/admin/projects' }, { label: 'Dự án đã công bố', href: '/admin/projects?status=published' },
+        { label: 'Dự án chờ duyệt', href: '/admin/projects' }, { label: 'Duyệt cập nhật tiến độ', href: '/admin/project-progress' }, { label: 'Dự án đã công bố', href: '/admin/projects?status=published' },
         { label: 'Báo cáo vi phạm', href: '#project-reports', disabled: true }, { label: 'Danh mục & khu vực', href: '/admin#admin-regions' },
       ] }] : []),
       ...(roles.includes('super_admin') ? [{ label: 'Quản lý người dùng', href: '/admin/users', icon: 'users', children: [

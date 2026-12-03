@@ -52,6 +52,8 @@ export default async function nextConfig(phase) {
     await runVerifiedMemberAdminEmailMigration();
     const {runProjectCompanyLinksMigration}=await import('./scripts/apply-project-company-links.mjs');
     await runProjectCompanyLinksMigration();
+    const {runProjectProgressMigration}=await import('./scripts/apply-project-progress.mjs');
+    await runProjectProgressMigration();
   }
   return {
     ...config,

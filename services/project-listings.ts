@@ -14,6 +14,7 @@ import { activeProjectFiles, checkFileBudget, lockProject, projectEvent, working
 import { findProjectOverlap } from './project-overlap';
 import { readProjectParticipants } from '../lib/projects/participants';
 import { checkProjectPublication } from './project-publication-check';
+import {projectProgress} from '../db/schema';
 
 async function wasPausedBySeller(executor: Pick<typeof db, 'select'>, id: string) {
   const [event] = await executor.select({ action: auditLogs.action }).from(auditLogs).where(and(
@@ -204,6 +205,8 @@ export async function proposeRevision(actor: Actor, id: string, expected: number
     const [maximum] = await tx.select({ n: sql<number>`max(${projectVersions.versionNo})` }).from(projectVersions).where(eq(projectVersions.projectId, id));
     const number = maximum.n + 1;
     const { id: _id, projectId: _projectId, versionNo: _no, reviewedBy: _reviewer, reviewedAt: _reviewedAt, approvedAt: _approvedAt, submittedAt: _submittedAt, submissionStatus: _status, submittedBy: _by, createdAt: _created, ...content } = source;
+    const [latestProgress]=await tx.select({stage:projectProgress.stage}).from(projectProgress).where(and(eq(projectProgress.projectId,id),eq(projectProgress.versionId,source.id),eq(projectProgress.status,'approved'))).orderBy(desc(projectProgress.approvedAt),desc(projectProgress.id)).limit(1);
+    if(latestProgress)content.projectStage=latestProgress.stage;
     const [version] = await tx.insert(projectVersions).values({ ...content, projectId: id, versionNo: number, submittedBy: actor.id, submissionStatus: 'draft' }).returning();
     const [privateRow] = await tx.select().from(projectPrivateData).where(eq(projectPrivateData.projectVersionId, source.id));
     if (privateRow) await tx.insert(projectPrivateData).values({ projectVersionId: version.id, privateData: privateRow.privateData,

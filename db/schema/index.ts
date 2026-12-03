@@ -843,6 +843,7 @@ export const companyContactAccess = pgTable('company_contact_access', {
   createdAt: now(),
 }, t => [primaryKey({columns:[t.buyerId,t.companyId]}),check('company_contact_access_price_points_check',sql`${t.pricePoints}=50`)]);
 
+export {projectProgress,projectProgressReminders} from './project-progress';
 export const partnerCompanies = pgTable('partner_companies', {
   id: uuid('id').primaryKey().defaultRandom(),
   identityKey: text('identity_key').notNull().unique(),

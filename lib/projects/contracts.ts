@@ -17,6 +17,7 @@ export function publicProject(row: { id: string; slug: string; publicSlug?:strin
     publicData, sellerLabel: 'Nhà cung cấp đã xác minh' };
 }
 export type PublicProject = ReturnType<typeof publicProject> & {
+  progress?:import('./progress').PublicProgress;
   purchased?: boolean;
   imageUrl?: string | null;
   files?: { id: string; url: string; label: string }[];

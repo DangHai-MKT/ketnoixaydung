@@ -6,6 +6,8 @@ import {projectDateLabel} from '../lib/projects/facts';
 import ProjectGallery from './ProjectGallery';
 import Icon from './MarketplaceIcon';
 import './public-project-detail.css';
+import {projectProfileSummary} from '../lib/site/public-profile-summary';
+import PublicProjectProgress from './PublicProjectProgress';
 
 function areaLabel(min:string|null,max:string|null) {
   const format=(value:string)=>Number(value).toLocaleString('vi-VN',{maximumFractionDigits:2})+' m²';
@@ -61,6 +63,7 @@ export default function PublicProjectDetail({project,preview=false,purchasePanel
     <nav className="pd-jumps" aria-label="Nội dung chi tiết dự án">
       {unlockedContent&&<a href="#thong-tin-da-mua">Thông tin đã mở khóa</a>}
       <a href="#anh-du-an">Hình ảnh</a>
+      {project.progress&&!preview&&!unlockedContent&&<a href="#project-progress-title">Tiến độ</a>}
       <a href="#tong-quan-du-an">Tổng quan</a><a href="#mo-thong-tin">Quyền xem thông tin</a>
     </nav>
 
@@ -99,8 +102,10 @@ export default function PublicProjectDetail({project,preview=false,purchasePanel
 
       <div className="pd-information">
         {unlockedContent}
+        {project.progress&&!preview&&!unlockedContent&&<PublicProjectProgress progress={project.progress}/>}
         <section className="pd-surface" id="tong-quan-du-an"><div className="pd-section-head"><h2>Tổng quan dự án</h2></div>
-          <p className="pd-description">{project.publicSummary||'Chưa có mô tả công khai.'}</p>
+          <p className="pd-description">{project.publicSummary||projectProfileSummary(project)}</p>
+          <p className="p2-note">Thông tin do người đăng cung cấp, theo phiên bản được duyệt trên sàn. Giai đoạn và kế hoạch có thể thay đổi; hãy đối chiếu trước khi tham gia. <a href="/guides/information-quality">Cách đánh giá thông tin →</a></p>
           {project.publicData.technicalSummary&&<div className="pd-technical"><h3>Thông số được phép công khai</h3><p className="pd-description">{project.publicData.technicalSummary}</p></div>}
         </section>
       </div>

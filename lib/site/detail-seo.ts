@@ -6,6 +6,7 @@ import {categoryLabels} from '../projects/workflow';
 import {companyPath,companySummary} from './company-display';
 import {publicMetadata,publicOrigin,structuredData} from './seo';
 import {siteIdentity} from './navigation';
+import {companyProfileSummary} from './public-profile-summary';
 
 const text=(value:string,max=160)=>companySummary(maskPublicContact(value).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim(),max);
 const date=(value:Date|string|null|undefined)=>{if(!value)return undefined;const d=new Date(value);return Number.isFinite(d.getTime())?d.toISOString():undefined;};
@@ -46,7 +47,9 @@ export function companySeo(company:CompanySeoInput) {
   if(!page)return {metadata,json:null};
   const origin=publicOrigin()!;
   const organization:Record<string,unknown>={'@type':'Organization','@id':origin+path+'#company',name:text(company.name,200),
-    url:origin+path,description:text(company.trade),mainEntityOfPage:{'@id':origin+path+'#webpage'}};
+    url:origin+path,description:text(companyProfileSummary(company),500),mainEntityOfPage:{'@id':origin+path+'#webpage'}};
+  organization.knowsAbout=company.trade.split(';').map(value=>text(value,120)).filter(Boolean).slice(0,12);
+  if(company.province)organization.location={'@type':'Place',name:province};
   if(company.market)organization.areaServed=text(company.market,200);
   if(company.year&&/^\d{4}$/.test(company.year)&&Number(company.year)>=1800&&Number(company.year)<=new Date().getFullYear())organization.foundingDate=company.year;
   return {metadata,json:structuredData({'@context':'https://schema.org','@graph':[{...page,mainEntity:{'@id':organization['@id']}},organization]})};

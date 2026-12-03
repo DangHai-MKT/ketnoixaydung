@@ -8,6 +8,7 @@ import { AccessError } from '../lib/auth/permissions';
 import {safeProjectPublicContent} from './project-public-safety';
 import {projectFieldFilters} from './project-filters';
 import {provinceLabel} from '../lib/projects/locations';
+import {attachPublicProgress} from './project-progress';
 const projection = {
   id: projects.id, slug: projects.slug, publicSlug:projects.publicSlug, publishedAt: projects.publishedAt,
   versionId: projectVersions.id, versionNo: projectVersions.versionNo, title: projectVersions.title, category: projectVersions.category,
@@ -28,15 +29,15 @@ function queryPublic() {
 function mapPublic(row: Awaited<ReturnType<typeof queryPublic>>[number]) {
   return publicProject(row, { ...row, id: row.versionId });
 }
-async function attachPublicFiles(rows: Awaited<ReturnType<typeof queryPublic>>) {
+async function attachPublicFiles(rows: Awaited<ReturnType<typeof queryPublic>>,includeProgressHistory=false) {
   if (!rows.length) return [];
   const files = await db.select({ id: projectFiles.id, projectVersionId: projectFiles.projectVersionId }).from(projectFiles)
     .where(and(inArray(projectFiles.projectVersionId, rows.map((row) => row.versionId)), eq(projectFiles.accessLevel, 'public_preview'), eq(projectFiles.mimeType, 'image/png'), isNull(projectFiles.supersededAt)))
     .orderBy(asc(projectFiles.createdAt), asc(projectFiles.id));
-  return rows.map((row) => {
+  return attachPublicProgress(rows.map((row) => {
     const publicFiles = files.filter((file) => file.projectVersionId === row.versionId).map((file, index) => ({ id: file.id, label: `Ảnh công khai ${index + 1}`, url: `/api/projects/${row.id}/files/${file.id}` }));
     return { ...mapPublic(row), imageUrl: publicFiles[0]?.url ?? null, files: publicFiles };
-  });
+  }),includeProgressHistory);
 }
 export async function listPublicProjects(params: URLSearchParams) {
   const query = projectQuery(params); if(query.sort === 'updated') throw new AccessError(400,'Cách sắp xếp công khai không hợp lệ.');
@@ -72,7 +73,7 @@ async function publicProjectDetail(locator:ReturnType<typeof eq>) {
   const { versionId } = rows[0];
   const data = projectPrivateData.privateData;
   const [publicRows, contents, files] = await Promise.all([
-    attachPublicFiles(rows),
+    attachPublicFiles(rows,true),
     db.select({
       organizations: sql<boolean>`NULLIF(btrim(${data}->>'investorName'), '') IS NOT NULL
         OR COALESCE(jsonb_path_exists(${data}, '$.participants[*] ? (@.name.type() == "string" && @.name != "")'), false)`,
@@ -95,7 +96,7 @@ export async function listLatestPublicProjects(limit: number) {
 }
 
 export async function listProjectSitemapEntries(limit: number) {
-  return db.select({id: projects.id, publicSlug:projects.publicSlug, approvedAt: projectVersions.approvedAt})
+  return db.select({id: projects.id, publicSlug:projects.publicSlug, approvedAt: sql<Date>`greatest(${projectVersions.approvedAt},(SELECT max(pp.approved_at) FROM project_progress pp WHERE pp.version_id=${projectVersions.id} AND pp.status='approved'))`})
     .from(projects).innerJoin(projectVersions, eq(projectVersions.projectId, projects.id))
     .innerJoin(users, eq(users.id, projects.sellerId)).innerJoin(sellerProfiles, eq(sellerProfiles.userId, projects.sellerId))
     .where(publishedConditions()).orderBy(desc(projectVersions.approvedAt), desc(projects.id)).limit(limit);

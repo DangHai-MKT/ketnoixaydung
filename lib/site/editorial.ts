@@ -7,6 +7,18 @@ type EditorialEntry = {
 };
 
 export const editorialPages = {
+  '/guides/information-quality': {
+    title: 'Cách kiểm tra thông tin dự án và lựa chọn đối tác xây dựng',
+    description: 'Đối chiếu chuyên môn, địa bàn, hồ sơ năng lực và thông tin dự án trước khi quyết định liên hệ hoặc hợp tác.',
+    sections: [
+      {title:'Chọn doanh nghiệp theo công việc thực tế',text:'Bắt đầu từ hạng mục cần làm, loại công trình và địa bàn. Đọc lĩnh vực hoạt động, khu vực nhận việc và kinh nghiệm của từng doanh nghiệp. Năm thành lập và số nhân viên là thông tin tham khảo; không tự chứng minh chất lượng hay khả năng thực hiện một gói thầu.'},
+      {title:'Kiểm tra năng lực trước khi hợp tác',text:'Liên hệ doanh nghiệp để xác nhận pháp nhân, mã số thuế, người đại diện và địa chỉ. Yêu cầu hồ sơ công trình tương tự, vai trò thực hiện, thời gian, chứng chỉ còn hiệu lực khi công việc yêu cầu và đầu mối tham chiếu được phép liên hệ. Đối chiếu với nguồn chính thức hoặc đơn vị cấp chứng chỉ.'},
+      {title:'Hiểu đúng hồ sơ trong danh bạ',text:'Hồ sơ có thể được nhập từ nguồn được phép sử dụng hoặc được người quản trị bổ sung. Việc xuất hiện trong danh bạ không đồng nghĩa doanh nghiệp đã được sàn xác minh toàn bộ năng lực. Ngày công bố hồ sơ không phải ngày xác minh. Thông tin chưa có căn cứ không được dùng để khẳng định chứng chỉ, đánh giá hay xếp hạng.'},
+      {title:'Đối chiếu thông tin dự án',text:'Kiểm tra địa bàn công khai, giai đoạn và mốc dự kiến của phiên bản tin. Nội dung dự án do người đăng cung cấp; việc duyệt tin không phải bảo đảm tiến độ hoặc kết quả kinh doanh. Quan hệ doanh nghiệp tham gia dự án do người đăng khai báo cần được đối chiếu trước khi sử dụng.'},
+      {title:'Báo thông tin cần cập nhật',text:'Nếu phát hiện địa chỉ, số liên hệ, chuyên môn hoặc thông tin dự án chưa đúng, gửi đường dẫn hồ sơ và nội dung cần sửa qua trang Liên hệ. Không gửi mật khẩu, mã xác minh hoặc tài liệu riêng tư qua nội dung công khai.'},
+    ],
+    links:[{label:'Tìm đối tác xây dựng',href:'/find-partners'},{label:'Xem dự án',href:'/projects'},{label:'Báo thông tin cần cập nhật',href:'/contact'}],
+  },
   '/about': {
     title: `Giới thiệu ${siteIdentity.name}`,
     description: 'Sàn kết nối người mua và nhà cung cấp thông tin dự án xây dựng tại Việt Nam.',

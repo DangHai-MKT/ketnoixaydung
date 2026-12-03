@@ -12,6 +12,7 @@ import {projectFieldFilters} from './project-filters';
 import type {projectQuery} from '../lib/projects/query';
 import {notifyProjectWatch} from './project-watch';
 import { findProjectOverlap } from './project-overlap';
+import {projectProgress} from '../db/schema';
 
 export async function listModerationProjects(actor: Actor, status = 'pending_review', page = 1, q = '', sort = 'oldest',filters?:ReturnType<typeof projectQuery>) {
   requireRoles(actor, projectReviewerRoles);
@@ -60,6 +61,8 @@ export async function moderateProject(actor: Actor, id: string, value: unknown) 
       overlapWarning = overlap.matches.some(match => match.finding !== 'related_package');
     }
     if (request.action === 'approve') {
+      const [latestProgress]=await tx.select().from(projectProgress).where(and(eq(projectProgress.projectId,id),eq(projectProgress.status,'approved'))).orderBy(desc(projectProgress.approvedAt),desc(projectProgress.id)).limit(1);
+      if(latestProgress?.approvedAt&&latestProgress.approvedAt>version.createdAt&&latestProgress.stage!==version.projectStage)throw new AccessError(409,'Tiến độ đã thay đổi sau khi tạo bản sửa. Hãy yêu cầu người bán đối chiếu lại giai đoạn trước khi duyệt.');
       await tx.update(projectVersions).set({ submissionStatus: 'published', approvedAt: new Date(), reviewedBy: actor.id, reviewedAt: new Date() }).where(eq(projectVersions.id, version.id));
       changes = { ...changes, ...versionContent(version), currentVersion: version.versionNo, workingVersion: null,
         status: project.status === 'paused' ? 'paused' : 'published', publishedAt: project.publishedAt ?? new Date() };

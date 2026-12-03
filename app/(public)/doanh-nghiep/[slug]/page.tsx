@@ -9,6 +9,7 @@ import {companyPath,companySummary,companyResultsPath} from '../../../../lib/sit
 import {breadcrumbJson} from '../../../../lib/site/seo';
 import Icon from '../../../../components/MarketplaceIcon';
 import {companyPhones} from '../../../../lib/site/company-phones';
+import {companyProfileSummary} from '../../../../lib/site/public-profile-summary';
 
 export const dynamic='force-dynamic';
 type Props={params:Promise<{slug:string}>;searchParams:Promise<{q?:string;province?:string;ward?:string;page?:string;sort?:string;size?:string;specialty?:string;minYear?:string;maxYear?:string}>};
@@ -40,17 +41,20 @@ export default async function Page({params,searchParams}:Props) {
     <Link className="company-back" href={back}>← Quay lại danh sách</Link>
     <header className="company-profile-header">
       <div className="company-profile-heading"><span className="company-profile-avatar" aria-hidden="true"><Icon name="industrial" size={40}/></span>
-        <div><p className="company-profile-eyebrow">HỒ SƠ DOANH NGHIỆP · {province}</p><h1>{name}</h1></div></div>
+        <div><p className="company-profile-eyebrow">HỒ SƠ DOANH NGHIỆP · {province}</p><h1>{name}</h1>
+          <p className="company-profile-prose">{companyProfileSummary({name,trade,province,market:profile.market})}</p></div></div>
       <div className="company-profile-highlights">
         <span><strong>Địa bàn</strong>{province}</span>
         {profile.year&&<span><strong>Thành lập</strong>{profile.year}</span>}
         {profile.employees&&<span><strong>Quy mô nhân sự</strong>{profile.employees}</span>}
+        {company.publishedAt&&<span><strong>Công bố hồ sơ</strong><time dateTime={company.publishedAt.toISOString()}>{company.publishedAt.toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</time></span>}
       </div>
     </header>
     <div className="company-profile-layout"><div className="company-profile-content">
       <section className="partner-card company-profile-section"><p className="company-section-number">01 · CHUYÊN MÔN</p><h2>Lĩnh vực hoạt động</h2>
         <div className="company-profile-specialties">{trade.split(';').map(t=>t.trim()).filter(Boolean).map((t,i)=><span key={i}>{t}</span>)}</div>
         {profile.market&&<div className="company-profile-market"><strong>Khu vực nhận việc</strong><p>{profile.market}</p></div>}
+        <p className="company-profile-prose">Hồ sơ trong danh bạ là thông tin tham khảo, chưa thay thế việc xác minh năng lực và chứng chỉ của doanh nghiệp. Ngày công bố không phải ngày xác minh. <Link href="/guides/information-quality">Hướng dẫn kiểm tra đối tác →</Link></p>
       </section>
       {services.length>0&&<section className="partner-card company-profile-section"><p className="company-section-number">02 · DỊCH VỤ</p>
         <h2>Hạng mục &amp; loại công trình</h2><ul className="company-services">{services.slice(0,10).map((t,i)=><li key={i}>{t}</li>)}</ul>

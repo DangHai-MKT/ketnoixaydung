@@ -163,6 +163,8 @@
 .company-services li:last-child { border:0; }
 .company-services li::before { content:'✓'; position:absolute; left:0; color:#337db3; font-weight:700; }
 .company-profile-prose { white-space:pre-line; color:#43566c; font-size:16px; line-height:1.9!important; margin:0; }
+.company-profile-header .company-profile-prose { color:#e7f0f9; margin-top:12px; max-width:78ch; }
+.market-progress-stale { display:inline-block;padding:5px 9px;margin-top:8px;border-radius:8px;background:#fff1d6;color:#78500b;font-size:12px;font-weight:650; }
 .company-source-note { background:#f5f8fc; }
 .company-source-note h2 { font-size:17px; margin-bottom:10px; }
 .company-source-note p { color:#5c6e82; font-size:13px; }

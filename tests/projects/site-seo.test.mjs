@@ -29,7 +29,7 @@ test('Editorial metadata and breadcrumbs use canonical URLs and escape script te
     assert.equal(metadata.openGraph.siteName, 'Kết Nối Xây Dựng');
     titles.add(metadata.title);
   }
-  assert.equal(titles.size, 6);
+  assert.equal(titles.size, Object.keys(editorialPages).length);
   const graph = JSON.parse(homeStructuredData())['@graph'];
   assert.equal(graph[0]['@type'], 'Organization');
   assert.equal(graph[1].publisher['@id'], graph[0]['@id']);
