@@ -23,7 +23,7 @@ test('SEO ignores unsupported dates and URLs and escapes scripts',t=>{
   origin(t);const {json}=companySeo({id:'safe',name:'Doanh nghiệp </script><script>unsafe</script>',trade:'Thi công',province:'Hà Nội',year:'tomorrow',website:'javascript:alert(1)',publishedAt:'invalid'});
   assert(!json.includes('<'));const graph=JSON.parse(json)['@graph'];assert(!graph[0].datePublished);assert(!graph[1].foundingDate);assert(!graph[1].sameAs);
   assert.equal(publicMetadata('/projects','A','B','https://images.example.com/a.png').openGraph.images[0].url,'https://images.example.com/a.png');
-  assert(publicMetadata('/projects','A','B','javascript:alert(1)').openGraph.images[0].url.endsWith('construction-hero-v2.webp'));
+  assert(publicMetadata('/projects','A','B','javascript:alert(1)').openGraph.images[0].url.endsWith('social-card-v1.jpg'));
 });
 test('Local preview stays noindex with no production structured data',t=>{
   origin(t);process.env.SITE_URL='';assert.equal(projectSeo(project).metadata.robots.index,false);assert.equal(projectSeo(project).json,null);

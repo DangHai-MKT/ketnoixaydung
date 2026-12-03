@@ -35,7 +35,10 @@ test('Editorial metadata and breadcrumbs use canonical URLs and escape script te
   assert.equal(graph[1].publisher['@id'], graph[0]['@id']);
   const fallback = publicMetadata('/projects', 'Dự án', ' ');
   assert.ok(fallback.description);
-  assert.match(fallback.openGraph.images[0].url, /construction-hero-v2\.webp$/);
+  assert.match(fallback.openGraph.images[0].url, /social-card-v1\.jpg$/);
+  assert.equal(fallback.openGraph.images[0].width,1200);
+  assert.equal(fallback.openGraph.images[0].height,630);
+  assert.equal(fallback.openGraph.images[0].type,'image/jpeg');
   const custom = publicMetadata('/projects', 'Dự án', 'a'.repeat(200), '/images/project.webp');
   assert.equal(custom.description.length, 160);
   assert.equal(custom.twitter.images[0].url, 'https://ketnoixaydung.vn/images/project.webp');

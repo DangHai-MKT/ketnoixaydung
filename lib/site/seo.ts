@@ -3,7 +3,7 @@ import {siteIdentity} from './navigation';
 
 export const privateRobots = {index: false, follow: false, googleBot: {index: false, follow: false}} as const;
 const siteDescription = 'Tìm và đăng thông tin dự án xây dựng đã qua kiểm duyệt tại Việt Nam.';
-const shareImage = '/images/marketplace/construction-hero-v2.webp';
+export const shareImage = '/brand/social-card-v1.jpg';
 
 export function publicOrigin(value = process.env.SITE_URL) {
   if (process.env.CONSTRUCTION_AUTH_TEST === '1' || !value) return undefined;
@@ -26,7 +26,8 @@ export function publicMetadata(path: string, title: string, description: string,
   const url = origin + path;
   let imageUrl=origin+shareImage;
   if(image){try{const candidate=new URL(image,origin);if(candidate.protocol==='https:'&&!candidate.username&&!candidate.password)imageUrl=candidate.href;}catch{/* Keep the public brand image. */}}
-  const images = [{url:imageUrl, alt:imageUrl===origin+shareImage?siteIdentity.tagline:title}];
+  const images = [{url:imageUrl, secureUrl:imageUrl, alt:imageUrl===origin+shareImage?'Kết Nối Xây Dựng – Kết nối dự án. Mở rộng đối tác.':title,
+    ...(imageUrl===origin+shareImage?{width:1200,height:630,type:'image/jpeg'}:{})}];
   const displayTitle = title === siteIdentity.name ? title : `${title} | ${siteIdentity.name}`;
   return {
     title: displayTitle, description, robots: {index: true, follow: true, googleBot: {index: true, follow: true, 'max-image-preview': 'large'}}, alternates: {canonical: url},
