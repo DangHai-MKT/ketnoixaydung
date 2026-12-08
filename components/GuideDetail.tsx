@@ -1,5 +1,6 @@
 import Icon from './MarketplaceIcon';
 import {editorialPages} from '../lib/site/editorial';
+import DiscoveryLinks from './DiscoveryLinks';
 import {breadcrumbJson} from '../lib/site/seo';
 import {guideRoles,guideTopics} from '../lib/site/guide-topics';
 
@@ -70,5 +71,6 @@ export default function GuideDetail({role}:{role:'buyer'|'seller'}) {
           <div><h2>Cần hỗ trợ thêm?</h2><p>Chọn chủ đề để đến đúng khu vực xử lý.</p></div><a href="/contact">Liên hệ và hỗ trợ →</a></aside>
       </div>
     </div>
+    <div className="guide-wrap"><DiscoveryLinks title="Áp dụng vào công việc của bạn" currentPath={path}/></div>
   </main>;
 }

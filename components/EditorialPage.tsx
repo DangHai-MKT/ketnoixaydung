@@ -1,5 +1,6 @@
 import {editorialPages, type EditorialPath} from '../lib/site/editorial';
 import {breadcrumbJson, publicMetadata} from '../lib/site/seo';
+import DiscoveryLinks from './DiscoveryLinks';
 
 export function editorialMetadata(path: EditorialPath) {
   const page = editorialPages[path];
@@ -30,5 +31,6 @@ export default function EditorialPage({path}: {path: EditorialPath}) {
         <nav aria-label="Bước tiếp theo" className="editorial-actions">{page.links.map(link => <a key={link.href} href={link.href}>{link.label} →</a>)}</nav>
       </article>
     </div>
+    <DiscoveryLinks currentPath={path}/>
   </main>;
 }

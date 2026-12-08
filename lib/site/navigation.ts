@@ -15,6 +15,7 @@ export const primaryNavigation: readonly { label: string; href: string; icon?: s
 
 export const footerNavigation = [
   { label: 'Trang chủ', href: '/' },
+  { label: 'Khám phá dự án & đối tác', href: '/kham-pha' },
   { label: 'Dự án', href: '/projects' },
   { label: 'Nhà cung cấp', href: '/#trusted-suppliers' },
   { label: 'Cẩm nang thực hành', href: '/#market-updates' },

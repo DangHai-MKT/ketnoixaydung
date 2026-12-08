@@ -2,8 +2,9 @@ import {cache} from 'react';
 import {notFound} from 'next/navigation';
 import {cmsPublicPath,type CmsKind} from '../lib/cms/content';
 import {breadcrumbJson,publicMetadata,publicOrigin,structuredData} from '../lib/site/seo';
-import {getPublishedContent} from '../services/cms';
+import {getPublishedContent,listPublishedNews} from '../services/cms';
 import CmsContent from './CmsContent';
+import DiscoveryLinks from './DiscoveryLinks';
 
 const load=cache(async(kind:CmsKind,slug:string)=>{
   if (slug.length>100||!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) notFound();
@@ -20,6 +21,7 @@ export async function cmsPublicMetadata(kind:CmsKind,slug:string) {
 }
 export default async function CmsPublicPage({kind,slug}:{kind:CmsKind;slug:string}) {
   const row=await load(kind,slug);
+  const news=kind==='news'?(await listPublishedNews('',row.categorySlug??'',1,5)).rows.filter(item=>item.slug!==slug).slice(0,4):[];
   const crumbs=[{label:'Trang chủ',path:'/'},...(kind==='news'?[{label:'Tin tức',path:'/news'}]:[]),{label:row.content.title,path:cmsPublicPath(kind,slug)}];
   const json=breadcrumbJson(crumbs);
   const origin=publicOrigin();
@@ -43,5 +45,7 @@ export default async function CmsPublicPage({kind,slug}:{kind:CmsKind;slug:strin
     {kind==='page'&&<footer className="info-related"><h2>Tìm hiểu thêm</h2>
       <a href="/guides">Hướng dẫn sử dụng →</a><a href="/contact">Liên hệ và hỗ trợ →</a>
     </footer>}
+    {news.length>0&&<DiscoveryLinks title={row.category?'Đọc thêm trong '+row.category:'Bài viết để bạn đọc tiếp'} intro="Tham khảo thêm thông tin đã được công bố trên sàn." links={news.map(item=>({href:cmsPublicPath('news',item.slug),title:item.title,description:item.summary,label:item.category??'TIN TỨC'}))}/>}
+    <DiscoveryLinks title="Từ thông tin đến kết nối" currentPath={cmsPublicPath(kind,slug)}/>
   </main>;
 }

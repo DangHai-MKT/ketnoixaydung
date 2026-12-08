@@ -1,4 +1,5 @@
 import '../projects/project-filters.css';
+import DiscoveryLinks from '../../../components/DiscoveryLinks';
 import {companySearch} from '../../../lib/site/company-search';
 import {randomUUID} from 'node:crypto';
 import {getCurrentActor} from '../../../lib/auth/server';
@@ -75,5 +76,6 @@ export default async function Page({searchParams}:{searchParams:Promise<{page?:s
     </div> : <section className="partner-card partner-request-panel partner-request-callout"><div>
       <h2>Chưa tìm được đội phù hợp?</h2><p>Cho biết bạn cần ai, ở đâu và khi nào. Bộ phận hỗ trợ có thể giới thiệu thêm doanh nghiệp.</p>
       </div><a className="button button-primary" href={requestHref}>Đăng nhu cầu</a></section>}
+    <DiscoveryLinks title="Khám phá thêm cơ hội hợp tác" currentPath="/find-partners" compact/>
   </main>;
 }

@@ -57,7 +57,7 @@ export async function listPublicProjects(params: URLSearchParams) {
   if (params.get('minPrice') && params.get('maxPrice') && BigInt(params.get('minPrice')!) > BigInt(params.get('maxPrice')!)) throw new AccessError(400, 'Giá tối đa phải lớn hơn hoặc bằng tối thiểu.');
   const where = and(...filters);
   const [rows, count] = await Promise.all([
-    queryPublic().where(where).orderBy(query.sort === 'price_asc' ? asc(projectVersions.pricePoints) : query.sort === 'price_desc' ? desc(projectVersions.pricePoints) : query.sort === 'oldest' ? asc(projects.publishedAt) : desc(projects.publishedAt), desc(projects.id)).limit(pageSize).offset((page - 1) * pageSize),
+    queryPublic().where(where).orderBy(query.sort === 'price_asc' ? asc(projectVersions.pricePoints) : query.sort === 'price_desc' ? desc(projectVersions.pricePoints) : query.sort === 'oldest' ? sql`coalesce(${projects.publishedAt},${projectVersions.approvedAt}) ASC NULLS LAST` : sql`coalesce(${projects.publishedAt},${projectVersions.approvedAt}) DESC NULLS LAST`, desc(projects.id)).limit(pageSize).offset((page - 1) * pageSize),
     db.select({ total: sql<number>`count(*)::int` }).from(projects).innerJoin(projectVersions, eq(projectVersions.projectId, projects.id))
       .innerJoin(users, eq(users.id, projects.sellerId)).innerJoin(sellerProfiles, eq(sellerProfiles.userId, projects.sellerId)).where(where),
   ]);
@@ -91,7 +91,7 @@ async function publicProjectDetail(locator:ReturnType<typeof eq>) {
 }
 export async function listLatestPublicProjects(limit: number) {
   const rows=await queryPublic().where(publishedConditions())
-    .orderBy(desc(projects.publishedAt),desc(projects.id)).limit(limit);
+    .orderBy(sql`coalesce(${projects.publishedAt},${projectVersions.approvedAt}) DESC NULLS LAST`,desc(projects.id)).limit(limit);
   return attachPublicFiles(rows);
 }
 

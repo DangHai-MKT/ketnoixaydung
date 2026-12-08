@@ -3,6 +3,7 @@ import {editorialMetadata} from '../../../components/EditorialPage';
 import GuideFinder from '../../../components/GuideFinder';
 import Icon from '../../../components/MarketplaceIcon';
 import {breadcrumbJson} from '../../../lib/site/seo';
+import DiscoveryLinks from '../../../components/DiscoveryLinks';
 
 export const metadata = editorialMetadata('/guides');
 
@@ -33,6 +34,7 @@ export default function Page() {
         </article>)}</div>
       </section>
       <GuideFinder/>
+      <DiscoveryLinks title="Từ hướng dẫn đến cơ hội thực tế" currentPath="/guides"/>
       <aside className="guide-help"><span className="guide-icon" aria-hidden="true"><Icon name="help" size={23}/></span>
         <div><h2>Bạn vẫn cần trợ giúp?</h2><p>Tìm câu trả lời hoặc mở đúng khu vực hỗ trợ.</p></div>
         <a href="/faq">Câu hỏi thường gặp →</a><a href="/contact">Liên hệ và hỗ trợ →</a>

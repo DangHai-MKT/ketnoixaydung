@@ -4,12 +4,15 @@ import {participantRoles} from '../../../../lib/projects/participants';
 import Link from 'next/link';
 import {companySeo} from '../../../../lib/site/detail-seo';
 import {notFound} from 'next/navigation';
-import {getPublishedCompanyBySlug,listRelatedCompanies} from '../../../../services/public-companies';
+import {getPublishedCompanyBySlug} from '../../../../services/public-companies';
 import {companyPath,companySummary,companyResultsPath} from '../../../../lib/site/company-display';
 import {breadcrumbJson} from '../../../../lib/site/seo';
 import Icon from '../../../../components/MarketplaceIcon';
 import {companyPhones} from '../../../../lib/site/company-phones';
 import {companyProfileSummary} from '../../../../lib/site/public-profile-summary';
+import DiscoveryLinks from '../../../../components/DiscoveryLinks';
+import {topicLinks,specialtyLinks} from '../../../../lib/site/discovery';
+import {discoverCompanies,discoverProjects} from '../../../../services/content-discovery';
 
 export const dynamic='force-dynamic';
 type Props={params:Promise<{slug:string}>;searchParams:Promise<{q?:string;province?:string;ward?:string;page?:string;sort?:string;size?:string;specialty?:string;minYear?:string;maxYear?:string}>};
@@ -27,10 +30,13 @@ export default async function Page({params,searchParams}:Props) {
   const {id,name,trade,province,profile,website,publicSlug}=company;
   const path=companyPath(id,publicSlug);
   const seo=companySeo({id,publicSlug,name,trade,province,year:profile.year,market:profile.market,publishedAt:company.publishedAt});
-  const related=await listRelatedCompanies(id,province);
-  const accessibleProjects=await listAccessibleCompanyProjects(await getCurrentActor(),id);
+  const [related,opportunities,accessibleProjects]=await Promise.all([
+    discoverCompanies(province,trade,id),discoverProjects(province,trade),getCurrentActor().then(actor=>listAccessibleCompanyProjects(actor,id)),
+  ]);
   const hasContact=[profile.contactPerson,profile.address,profile.phone,profile.hotline,profile.email,profile.zalo,website].some(Boolean);
   const services=(profile.work??'').split(/;|\n/).map(t=>t.trim().replace(/^[✓✔]\s*/, '')).filter(Boolean);
+  const topics=specialtyLinks(province,trade);
+  const onward=topicLinks(province,'',trade).filter(link=>!topics.some(topic=>topic.href===link.href));
   const back=companyResultsPath(query);
   const breadcrumb=breadcrumbJson([{label:'Trang chủ',path:'/'},{label:'Tìm đối tác',path:'/find-partners'},{label:name,path}]);
   return <main className="partner-page company-profile-page">
@@ -84,8 +90,9 @@ export default async function Page({params,searchParams}:Props) {
       <p className="company-section-number">DỰ ÁN LIÊN QUAN</p><h2>Các dự án bạn được quyền xem</h2><p>Chỉ hiển thị dự án thuộc quyền truy cập của bạn. Sự tham gia của doanh nghiệp do người đăng khai báo.</p>
       <ul>{accessibleProjects.map(project=><li key={project.id+'-'+project.versionNo}><div><span className="company-access-badge">Phiên bản {project.versionNo} · Do người đăng khai báo</span><h3><Link href={project.href}>{project.title}</Link></h3><p>{project.participants.map(item=>participantRoles[item.role]+(item.scope?' · '+item.scope:'')).join('; ')}</p></div><Link className="button button-secondary" href={project.href}>Xem dự án →</Link></li>)}</ul>
     </section>}
-    {related.length>0&&<section className="partner-card company-profile-section company-related"><h2>Doanh nghiệp cùng địa bàn {province}</h2><p>Tham khảo thêm các hồ sơ công khai để chọn đơn vị phù hợp.</p>
-      <ul className="partner-items">{related.map(row=><li key={row.id}><Link href={companyPath(row.id,row.publicSlug)}>{row.name}</Link><small>{companySummary(row.trade)}</small></li>)}</ul>
-      <Link href={'/find-partners?'+new URLSearchParams({province})+'#ket-qua'}>Xem doanh nghiệp tại {province} →</Link></section>}
+    <DiscoveryLinks title="Tham khảo thêm doanh nghiệp" intro="Đối chiếu chuyên môn và địa bàn trong các hồ sơ công khai trước khi liên hệ." links={related} currentPath={path}/>
+    <DiscoveryLinks title="Khám phá cơ hội dự án" intro="Các tin công khai được gợi ý theo địa bàn và lĩnh vực. Đây không phải danh sách công trình do doanh nghiệp này thực hiện." links={opportunities}/>
+    <DiscoveryLinks title="Tìm theo chuyên môn" intro="Tiếp tục tìm đơn vị phù hợp với từng hạng mục công việc." links={topics} compact/>
+    <DiscoveryLinks links={onward} compact/>
   </main>;
 }

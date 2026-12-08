@@ -7,6 +7,10 @@ import PublicProjectDetail from '../../../../components/PublicProjectDetail';
 import ProjectCard from '../../../../components/ProjectCard';
 import PurchasePanel from '../../../../components/PurchasePanel';
 import {projectSeo} from '../../../../lib/site/detail-seo';
+import DiscoveryLinks from '../../../../components/DiscoveryLinks';
+import {topicLinks} from '../../../../lib/site/discovery';
+import {provinceLabel} from '../../../../lib/projects/locations';
+import {discoverCompanies} from '../../../../services/content-discovery';
 export const dynamic='force-dynamic';
 const getProject = cache(async (id: string) => {
   if(!isPublicSlug(id))return null;
@@ -25,6 +29,14 @@ export default async function ProjectPage({params}:{params:Promise<{slug:string}
  const id=project.id;
  const seo=projectSeo(project);
  const json=breadcrumbJson([{label:'Trang chủ',path:'/'},{label:'Dự án',path:'/projects'},{label:project.title,path:projectPath(project)}]);
- const related=(await listPublicProjects(new URLSearchParams({category:project.category,pageSize:'5'}))).data.filter(row=>row.id!==id).slice(0,4);
- return <main className="p2-market p2-public-detail">{seo.json&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:seo.json}}/>}{json&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:json}}/>}<nav className="p2-breadcrumb" aria-label="Đường dẫn"><a href="/">Trang chủ</a><span>/</span><a href="/projects">Dự án</a><span aria-current="page">/ Thông tin công khai</span></nav><PublicProjectDetail project={project} purchasePanel={<PurchasePanel project={project}/>}/>{related.length>0&&<section className="p2-related"><div className="p2-result-heading"><h2>Dự án cùng lĩnh vực</h2><a href={`/projects?category=${encodeURIComponent(project.category)}`}>Xem tất cả →</a></div><div className="p2-card-grid">{related.map(row=><ProjectCard key={row.id} project={row}/>)}</div></section>}</main>;
+ const province=project.provinceCode?provinceLabel(project.provinceCode):'';
+ const [suggestedCompanies,relatedResult]=await Promise.all([
+   discoverCompanies(province,'nhà thầu xây dựng; thiết kế; '+project.publicData.constructionType),
+   listPublicProjects(new URLSearchParams({category:project.category,pageSize:'5'})),
+ ]);
+ const related=relatedResult.data.filter(row=>row.id!==id).slice(0,4);
+ return <main className="p2-market p2-public-detail">{seo.json&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:seo.json}}/>}{json&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:json}}/>}<nav className="p2-breadcrumb" aria-label="Đường dẫn"><a href="/">Trang chủ</a><span>/</span><a href="/projects">Dự án</a><span aria-current="page">/ Thông tin công khai</span></nav><PublicProjectDetail project={project} purchasePanel={<PurchasePanel project={project}/>}/>{related.length>0&&<section className="p2-related"><div className="p2-result-heading"><h2>Dự án cùng lĩnh vực</h2><a href={`/projects?category=${encodeURIComponent(project.category)}`}>Xem tất cả →</a></div><div className="p2-card-grid">{related.map(row=><ProjectCard key={row.id} project={row}/>)}</div></section>}
+   <DiscoveryLinks title={province?'Doanh nghiệp để tham khảo tại '+province:'Doanh nghiệp để tham khảo'} intro="Gợi ý từ chuyên môn và địa bàn công khai. Đây không phải danh sách doanh nghiệp tham gia dự án này." links={suggestedCompanies}/>
+   <DiscoveryLinks links={topicLinks(province,project.category)} compact/>
+ </main>;
 }
