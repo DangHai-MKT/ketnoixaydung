@@ -6,6 +6,7 @@ import { requireVerifiedSeller } from '../lib/seller/server';
 import { formatNotificationDate } from '../lib/notifications/contracts';
 import { purchasedProjectPath } from '../lib/projects/purchased-path';
 import { chatPath, type ChatSide } from '../lib/projects/purchase-chat';
+import '../app/purchase-chat.css';
 import { sendChatAction } from '../lib/projects/purchase-chat-actions';
 import { readPurchaseChat } from '../services/purchase-chat';
 import { DashboardPanel } from './DashboardPanels';

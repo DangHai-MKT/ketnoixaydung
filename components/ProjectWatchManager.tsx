@@ -1,4 +1,5 @@
 'use client';
+import '../app/notifications.css';
 import {useRef,useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {categoryLabels,formatPoints} from '../lib/projects/workflow';

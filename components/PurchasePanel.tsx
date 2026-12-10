@@ -1,4 +1,6 @@
 import {getCurrentActor} from '../lib/auth/server';
+import '../app/dashboard.css';
+import '../app/finance.css';
 import {getPurchaseQuote} from '../services/purchase-access';
 import {AccessError} from '../lib/auth/permissions';
 import type {PublicProject} from '../lib/projects/contracts';

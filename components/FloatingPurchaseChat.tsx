@@ -1,4 +1,5 @@
 'use client';
+import '../app/purchase-chat.css';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';

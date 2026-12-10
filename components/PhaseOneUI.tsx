@@ -1,4 +1,5 @@
 import {dashboardBase,type DashboardMode} from '../lib/dashboard/navigation';
+import '../app/dashboard.css';
 import type {ReactNode} from 'react';
 export function IdentityHeader({title,description,rootHref='/account',rootLabel='Tài khoản'}:{title:string;description:string;rootHref?:string;rootLabel?:string}){return <header className="identity-heading"><nav aria-label="Đường dẫn"><a href={rootHref}>{rootLabel}</a><span aria-hidden="true"> / </span><span>{title}</span></nav><h1>{title}</h1><p>{description}</p></header>;}
 export function IdentityPanel({title,children}:{title:string;children:ReactNode}){return <section className="identity-panel"><h2>{title}</h2>{children}</section>;}

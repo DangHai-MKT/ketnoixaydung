@@ -1,4 +1,5 @@
 'use client';
+import '../app/notifications.css';
 import {useEffect,useRef,useState} from 'react';
 import {useRouter,useSearchParams} from 'next/navigation';
 import ProjectCard from './ProjectCard';

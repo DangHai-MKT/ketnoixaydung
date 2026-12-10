@@ -1,4 +1,9 @@
 'use client';
+import '../app/dashboard.css';
+import '../app/admin-dashboard.css';
+import '../app/seller-dashboard.css';
+import '../app/buyer-dashboard.css';
+import '../app/finance.css';
 import SiteBrandMark from './SiteBrandMark';
 import { useCallback, useEffect, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';

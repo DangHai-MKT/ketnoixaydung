@@ -1,4 +1,5 @@
 'use client';
+import '../app/notifications.css';
 
 import {useEffect,useId,useRef,useState} from 'react';
 import {formatNotificationDate,type NotificationPage} from '../lib/notifications/contracts';

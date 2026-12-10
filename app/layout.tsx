@@ -5,19 +5,11 @@ import "./marketplace.css";
 import "./marketplace-home.css";
 import "./marketplace-lower.css";
 import "./site-shell.css";
-import './dashboard.css';
-import './admin-dashboard.css';
-import './seller-dashboard.css';
-import './buyer-dashboard.css';
 import './identity.css';
 import './project-marketplace.css';
-import './purchase-chat.css';
-import './auth-experience.css';
-import './finance.css';
 import './partner-requests.css';
 import './editorial.css';
 import './cms.css';
-import './notifications.css';
 import './load-more.css';
 
 export const metadata: Metadata = {
