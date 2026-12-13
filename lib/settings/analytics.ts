@@ -1,5 +1,9 @@
 export const analyticsOrigin = 'https://ketnoixaydung.vn';
 export const analyticsKey = 'site_analytics';
+export function analyticsConsent(preference: 'granted' | 'denied' | null) {
+  return {analytics_storage: preference === 'granted' ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'} as const;
+}
 const publicPaths = new Set(['/', '/projects', '/news', '/about', '/contact', '/faq', '/guides', '/guides/buyer', '/guides/seller']);
 
 export function ga4MeasurementId(value: unknown) {

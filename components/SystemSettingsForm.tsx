@@ -13,7 +13,7 @@ export default function SystemSettingsForm(p:Props){
   <label>Mã đo lường GA4<input name="measurementId" maxLength={32} autoComplete="off" spellCheck={false} required={enabled} defaultValue={p.measurementId} placeholder="G-XXXXXXXXXX"/><small>Sao chép từ Google Analytics → Quản trị → Luồng dữ liệu → Web.</small></label>
   <label className="fw-checkbox"><input name="enhancedMeasurementDisabled" type="checkbox" defaultChecked={p.enhancedMeasurementDisabled} required={enabled}/>Tôi đã tắt Đo lường nâng cao trong luồng dữ liệu GA4</label>
   <label className="fw-checkbox"><input type="checkbox" checked={enabled} onChange={e=>setEnabled(e.target.checked)}/>Bật đo lường trên ketnoixaydung.vn</label>
-  <p className="fw-note">Chỉ gửi lượt xem các trang công khai được chọn sau khi khách đồng ý. Môi trường kiểm thử luôn tắt đo lường.</p>
+  <p className="fw-note">Tự động đo lượt xem các trang công khai được chọn, mặc định không lưu cookie Analytics. Giữ lựa chọn tắt đo lường của khách. Môi trường kiểm thử luôn tắt đo lường.</p>
  </>:p.group==='support'?<>
   <p className="fw-note">Các số đã nhập sẽ xuất hiện ở chân trang. Để trống số hoặc liên kết để ẩn kênh tương ứng.</p>
   {p.support?.lines.map(line=><div className="settings-field-grid" key={line.key}>
