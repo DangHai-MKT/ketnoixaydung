@@ -8,7 +8,8 @@ import { footerNavigation, siteIdentity } from '../lib/site/navigation';
 type SupportLine = { label: string; phone: string; hours: string };
 
 export default function MarketplaceFooter({ supportLines, analyticsId }: { supportLines: SupportLine[]; analyticsId: string }) {
-  const configuredLines = supportLines.filter(line => line.phone);
+  const hotline = '0973 248 749';
+  const hotlineHours = supportLines.find(line => line.phone.replace(/[ .-]/g, '') === '0973248749')?.hours;
   useEffect(() => {
     const reveal = () => {
       const panel = document.getElementById(window.location.hash.slice(1));
@@ -22,11 +23,9 @@ export default function MarketplaceFooter({ supportLines, analyticsId }: { suppo
     <div className="ml-footer-about"><a className="ml-footer-brand" href="/"><SiteBrandMark /><span><strong>{siteIdentity.name}</strong><small>{siteIdentity.tagline}</small></span></a><p>Nền tảng giao dịch thông tin dự án xây dựng Việt Nam. Kết nối doanh nghiệp, hợp tác và tạo giá trị cho tương lai.</p><div className="ml-footer-values"><span><Icon name="shield" size={18} /></span><span><Icon name="file" size={18} /></span><span><Icon name="handshake" size={18} /></span><small>Minh bạch · Bảo vệ dữ liệu · Kết nối</small></div>
       <section className="ml-footer-hotlines" aria-labelledby="footer-hotlines">
         <h2 id="footer-hotlines">Tổng đài hỗ trợ</h2>
-        {configuredLines.length ? <ul>{configuredLines.map(({ label, phone, hours }) => (
-          <li key={label}>
-            {label}{': '}<a href={`tel:${phone.replace(/[ .-]/g, '')}`}>{phone}</a> <span>({hours})</span>
-          </li>
-        ))}</ul> : <a href="/contact">Xem các kênh liên hệ hỗ trợ →</a>}
+        <ul><li>
+          Hotline: <a href="tel:0973248749">{hotline}</a>{hotlineHours && <> <span>({hotlineHours})</span></>}
+        </li></ul>
       </section>
     </div>
     <nav aria-label="Liên kết nhanh"><h2>Liên kết nhanh</h2>{footerNavigation.map(item => <a key={item.href} href={item.href}>{item.label}</a>)}</nav>
