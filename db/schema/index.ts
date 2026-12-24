@@ -860,6 +860,47 @@ export const partnerCompanies = pgTable('partner_companies', {
   createdAt: now(),
 },t=>[uniqueIndex('partner_companies_public_slug_uq').on(t.publicSlug)]);
 
+export const companyClaims = pgTable('company_claims', {
+  id:uuid('id').primaryKey(),companyId:uuid('company_id').notNull().references(()=>partnerCompanies.id),
+  userId:uuid('user_id').notNull().references(()=>users.id),position:text('position').notNull(),phone:text('phone').notNull(),
+  evidence:text('evidence').notNull(),assetIds:jsonb('asset_ids').$type<string[]>().notNull().default([]),
+  status:text('status').notNull().default('pending'),reason:text('reason'),reviewerId:uuid('reviewer_id').references(()=>users.id),
+  reviewedAt:timestamp('reviewed_at',{withTimezone:true}),createdAt:now(),
+},t=>[check('company_claims_status_check',sql`${t.status} IN ('pending','approved','rejected')`),
+  uniqueIndex('company_claims_pending_uq').on(t.companyId,t.userId).where(sql`${t.status}='pending'`),index('company_claims_queue_idx').on(t.status,t.createdAt)]);
+
+export const companyOwners = pgTable('company_owners', {
+  companyId:uuid('company_id').primaryKey().references(()=>partnerCompanies.id),userId:uuid('user_id').notNull().references(()=>users.id),
+  claimId:uuid('claim_id').notNull().unique().references(()=>companyClaims.id),grantedBy:uuid('granted_by').notNull().references(()=>users.id),createdAt:now(),
+},t=>[index('company_owners_user_idx').on(t.userId)]);
+
+export const companyProfileUpdates = pgTable('company_profile_updates', {
+  id:uuid('id').primaryKey(),companyId:uuid('company_id').notNull().references(()=>partnerCompanies.id),
+  userId:uuid('user_id').notNull().references(()=>users.id),baseVersion:text('base_version').notNull(),
+  data:jsonb('data').$type<Record<string,unknown>>().notNull(),status:text('status').notNull().default('pending'),
+  reason:text('reason'),reviewerId:uuid('reviewer_id').references(()=>users.id),reviewedAt:timestamp('reviewed_at',{withTimezone:true}),createdAt:now(),
+},t=>[check('company_profile_updates_status_check',sql`${t.status} IN ('pending','approved','rejected')`),
+  uniqueIndex('company_profile_updates_pending_uq').on(t.companyId).where(sql`${t.status}='pending'`),index('company_profile_updates_queue_idx').on(t.status,t.createdAt)]);
+
+export const companyAssets = pgTable('company_assets', {
+  id:uuid('id').primaryKey(),companyId:uuid('company_id').notNull().references(()=>partnerCompanies.id),
+  userId:uuid('user_id').notNull().references(()=>users.id),purpose:text('purpose').notNull(),name:text('name').notNull(),
+  storageKey:text('storage_key').notNull().unique(),mimeType:text('mime_type').notNull(),sizeBytes:bigint('size_bytes',{mode:'bigint'}).notNull(),checksumSha256:text('checksum_sha256').notNull(),createdAt:now(),
+},t=>[check('company_assets_purpose_check',sql`${t.purpose} IN ('claim','profile')`),
+  check('company_assets_mime_check',sql`${t.mimeType} IN ('image/png','application/pdf')`),index('company_assets_owner_idx').on(t.userId,t.createdAt)]);
+
+export const companyInquiries = pgTable('company_inquiries', {
+  id:uuid('id').primaryKey(),companyId:uuid('company_id').notNull().references(()=>partnerCompanies.id),
+  userId:uuid('user_id').notNull().references(()=>users.id),title:text('title').notNull(),province:text('province').notNull(),
+  timing:text('timing').notNull(),budget:text('budget').notNull().default(''),phone:text('phone').notNull().default(''),
+  scope:text('scope').notNull(),closedAt:timestamp('closed_at',{withTimezone:true}),createdAt:now(),
+},t=>[index('company_inquiries_company_idx').on(t.companyId,t.createdAt),index('company_inquiries_sender_idx').on(t.userId,t.createdAt)]);
+
+export const companyInquiryMessages = pgTable('company_inquiry_messages', {
+  id:uuid('id').primaryKey(),inquiryId:uuid('inquiry_id').notNull().references(()=>companyInquiries.id),
+  userId:uuid('user_id').notNull().references(()=>users.id),body:text('body').notNull(),createdAt:now(),
+},t=>[check('company_inquiry_messages_body_check',sql`length(btrim(${t.body})) BETWEEN 1 AND 3000`),index('company_inquiry_messages_thread_idx').on(t.inquiryId,t.createdAt,t.id)]);
+
 export const partnerRequests = pgTable('partner_requests', {
   id: uuid('id').primaryKey(),
   ownerId: uuid('owner_id').notNull().references(() => users.id),

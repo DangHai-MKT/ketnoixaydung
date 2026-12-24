@@ -19,6 +19,7 @@ export function dashboardNavigation(mode: DashboardMode, roles: readonly Role[],
     const support = roles.some(role => role === 'support_operator' || role === 'super_admin');
     return [{ label: 'Tổng quan', href: '/admin', icon: 'dashboard' },
       ...(support ? [{ label: 'Tìm đối tác', href: '/admin/partner-requests', icon: 'users' }] : []),
+      ...(support ? [{ label: 'Xác minh doanh nghiệp', href: '/admin/company-workspace', icon: 'shield' }] : []),
       ...(moderator ? [{ label: 'Quản lý dự án', href: '/admin/projects', icon: 'file', children: [
         { label: 'Dự án chờ duyệt', href: '/admin/projects' }, { label: 'Duyệt cập nhật tiến độ', href: '/admin/project-progress' }, { label: 'Dự án đã công bố', href: '/admin/projects?status=published' },
         { label: 'Báo cáo vi phạm', href: '#project-reports', disabled: true }, { label: 'Danh mục & khu vực', href: '/admin#admin-regions' },
@@ -55,6 +56,7 @@ export function dashboardNavigation(mode: DashboardMode, roles: readonly Role[],
       { label: 'Đang theo dõi', href: '#following', disabled: true }, { label: 'Lịch sử tìm kiếm', href: '#search-history', disabled: true },
     ] },
     { label: 'Báo cáo đơn mua', href: '/account/disputes', icon: 'shield' },
+    { label: 'Doanh nghiệp & nhu cầu', href: '/account/companies', icon: 'commercial' },
     { label: 'Hoàn POINT cho đơn mua', href: '/account/refunds', icon: 'wallet' },
     { label: 'Điểm của tôi', href: '/account/wallet', icon: 'wallet', children: [
       { label: 'Nạp điểm', href: '/account/wallet/top-up' }, { label: 'Lịch sử đơn mua', href: '/account/purchases' },

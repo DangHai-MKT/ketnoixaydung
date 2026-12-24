@@ -9,6 +9,7 @@ const payoutAccountPath=new RegExp(`^/(?:seller|admin)/payout-accounts/${uuidPat
 const partnerPath=new RegExp(`^/(?:find-partners|admin/partner-requests)/${uuidPattern}$`,'i');
 const progressPath=new RegExp(`^/seller/projects/${uuidPattern}/progress$`,'i');
 export function notificationHref(value: unknown) {
+  if(typeof value==='string'&&(value==='/account/companies'||value==='/admin/company-workspace'||value==='/admin/company-workspace?tab=claims'||new RegExp(`^/(?:account/(?:companies|company-inquiries)|admin/company-inquiries)/${uuidPattern}$`,'i').test(value)))return value;
   return typeof value==='string'&&(fixedPaths.has(value)||detailPaths.test(value)||projectReviewPath.test(value)||purchaseChatPath.test(value)||payoutAccountPath.test(value)||partnerPath.test(value)||progressPath.test(value))?value:null;
 }
 

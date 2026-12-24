@@ -44,6 +44,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Query>})
   const number=(n:number)=>n.toLocaleString('vi-VN');
   return <main className="partner-page directory-admin">
     <Link className="directory-back" href="/admin/partner-requests">← Nhu cầu tìm đối tác</Link>
+    <Link className="directory-back" href="/admin/company-workspace">Xác minh đại diện & duyệt năng lực doanh nghiệp →</Link>
     <header className="directory-admin-header"><div><p>QUẢN LÝ ĐỐI TÁC</p><h1>Danh bạ doanh nghiệp</h1>
       <span>Lọc đúng nhóm. Kiểm tra ngoại lệ. Công khai nhiều hồ sơ cùng lúc.</span></div><a className="button button-primary" href={returnTo+'&import=1#nhap-doanh-nghiep'}>+ Nhập doanh nghiệp</a></header>
     <div className="directory-stats">

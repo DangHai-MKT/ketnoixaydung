@@ -13,6 +13,7 @@ import {companyProfileSummary} from '../../../../lib/site/public-profile-summary
 import DiscoveryLinks from '../../../../components/DiscoveryLinks';
 import {topicLinks,specialtyLinks} from '../../../../lib/site/discovery';
 import {discoverCompanies,discoverProjects} from '../../../../services/content-discovery';
+import {publicCompanyExtras} from '../../../../services/company-profile';
 
 export const dynamic='force-dynamic';
 type Props={params:Promise<{slug:string}>;searchParams:Promise<{q?:string;province?:string;ward?:string;page?:string;sort?:string;size?:string;specialty?:string;minYear?:string;maxYear?:string}>};
@@ -29,6 +30,7 @@ export default async function Page({params,searchParams}:Props) {
   if(!company)notFound();
   const {id,name,trade,province,profile,website,publicSlug}=company;
   const path=companyPath(id,publicSlug);
+  const workspace=await publicCompanyExtras(id);
   const seo=companySeo({id,publicSlug,name,trade,province,year:profile.year,market:profile.market,publishedAt:company.publishedAt});
   const [related,opportunities,accessibleProjects,participatedProjects]=await Promise.all([
     discoverCompanies(province,trade,id),discoverProjects(province,trade),getCurrentActor().then(actor=>listAccessibleCompanyProjects(actor,id)),
@@ -50,6 +52,7 @@ export default async function Page({params,searchParams}:Props) {
       <div className="company-profile-heading"><span className="company-profile-avatar" aria-hidden="true"><Icon name="industrial" size={40}/></span>
         <div><p className="company-profile-eyebrow">HỒ SƠ DOANH NGHIỆP · {province}</p><h1>{name}</h1>
           <p className="company-profile-prose">{companyProfileSummary({name,trade,province,market:profile.market})}</p></div></div>
+      {workspace.claimed&&<p className="cw-verified">✓ Đã xác minh đại diện quản lý hồ sơ</p>}
       <div className="company-profile-highlights">
         <span><strong>Địa bàn</strong>{province}</span>
         {profile.year&&<span><strong>Thành lập</strong>{profile.year}</span>}
@@ -70,9 +73,12 @@ export default async function Page({params,searchParams}:Props) {
       </section>}
       {profile.experience&&<section className="partner-card company-profile-section"><p className="company-section-number">03 · NĂNG LỰC</p>
         <h2>Giới thiệu &amp; kinh nghiệm</h2><p className="company-profile-prose">{profile.experience}</p></section>}
+      {workspace.portfolio.length>0&&<section className="partner-card company-profile-section"><h2>Công trình tiêu biểu do doanh nghiệp giới thiệu</h2><div className="cw-gallery">{workspace.portfolio.map((item,index)=><article key={index}>{item.imageId&&<img src={'/api/company-assets/'+item.imageId} alt={item.name} width={480} height={320} loading="lazy"/>}<h3>{item.name}</h3><small>{item.role}{item.year?' · '+item.year:''}</small>{item.description&&<p>{item.description}</p>}</article>)}</div></section>}
+      {workspace.assets.length>0&&<section className="partner-card company-profile-section"><h2>Hình ảnh &amp; hồ sơ năng lực</h2><div className="cw-gallery">{workspace.assets.map(asset=><a key={asset.id} href={'/api/company-assets/'+asset.id} target="_blank" rel="noreferrer">{asset.mimeType==='image/png'?<img src={'/api/company-assets/'+asset.id} alt={asset.name} width={480} height={320} loading="lazy"/>:<span className="cw-secondary">Tải hồ sơ PDF ↓</span>}<p>{asset.name}</p></a>)}</div></section>}
     </div><aside className="company-profile-sidebar" aria-label="Kết nối doanh nghiệp">
       <section className="partner-card company-contact-panel" data-nosnippet><div className="company-contact-icon" aria-hidden="true"><Icon name="users" size={26}/></div>
         <h2>Liên hệ nhà cung cấp</h2>
+        <div className="cw-public-actions"><Link className="cw-primary" href={'/company-connect?action=inquiry&company='+id}>Gửi nhu cầu hợp tác →</Link><small>Miễn phí · Theo dõi phản hồi trong tài khoản</small>{!workspace.claimed&&<Link className="cw-secondary" href={'/company-connect?action=claim&company='+id}>Đây là doanh nghiệp của tôi</Link>}</div>
         {hasContact ? <><p className="company-access-badge">Thông tin liên hệ miễn phí</p>
           <dl className="company-contact-facts">{[['Người phụ trách',profile.contactPerson],['Địa chỉ',profile.address],['Điện thoại',profile.phone],['Hotline',profile.hotline],['Email',profile.email]].map(([label,value])=>value&&<div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
           <div className="company-contact-buttons">

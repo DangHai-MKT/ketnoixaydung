@@ -54,6 +54,8 @@ export default async function nextConfig(phase) {
     await runProjectCompanyLinksMigration();
     const {runProjectProgressMigration}=await import('./scripts/apply-project-progress.mjs');
     await runProjectProgressMigration();
+    const {runCompanyWorkspaceMigration}=await import('./scripts/apply-company-workspace.mjs');
+    await runCompanyWorkspaceMigration();
   }
   return {
     ...config,

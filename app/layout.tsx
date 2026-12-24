@@ -11,6 +11,7 @@ import './partner-requests.css';
 import './editorial.css';
 import './cms.css';
 import './load-more.css';
+import './company-workspace.css';
 
 export const metadata: Metadata = {
   robots: {index: false, follow: false},
