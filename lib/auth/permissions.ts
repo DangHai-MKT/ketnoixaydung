@@ -4,7 +4,7 @@ export type Actor = { id: string; displayName: string; email: string; status: st
 export const adminRoles: readonly Role[] = ['content_moderator', 'finance_operator', 'support_operator', 'super_admin'];
 
 export class AccessError extends Error {
-  constructor(public status: 401 | 403 | 400 | 404 | 409 | 413 | 415 | 503, message: string) {
+  constructor(public status: 401 | 403 | 400 | 404 | 409 | 413 | 415 | 429 | 503, message: string) {
     super(message);
   }
 }

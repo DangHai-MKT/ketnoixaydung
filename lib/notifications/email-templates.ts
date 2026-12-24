@@ -41,7 +41,7 @@ export function notificationEmailTemplate(type:string,origin:string,href?:string
   return null;
 }
 
-export type EmailPayload={from:string;to:string[];subject:string;text:string;html?:string};
+export type EmailPayload={from:string;to:string[];subject:string;text:string;html?:string;reply_to?:string};
 export type DeliveryResult={status:'accepted';providerId:string}|{status:'retry'|'failed';reason:string};
 
 export async function sendResendNotification(apiKey:string,payload:EmailPayload,key:string,transport=fetch):Promise<DeliveryResult> {
