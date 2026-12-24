@@ -5,6 +5,8 @@ import Icon from './MarketplaceIcon';
 import LoadMoreButton from './LoadMoreButton';
 import {companyPath,companySummary} from '../lib/site/company-display';
 import type {CompanyDirectoryResult} from '../services/company-directory';
+import {CompanySelectionProvider,CompanySelectionActions} from './CompanySelection';
+import {companyGroupLabel} from '../lib/site/company-groups';
 export default function PartnerCompanyList({initial,queryString,requestHref}:{initial:CompanyDirectoryResult;queryString:string;requestHref:string}) {
   const [result,setResult]=useState(initial),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const pending=useRef<AbortController|null>(null);
@@ -12,6 +14,7 @@ export default function PartnerCompanyList({initial,queryString,requestHref}:{in
   const params=new URLSearchParams(queryString);
   const keyword=params.get('q')??'',provinceFilter=params.get('province')??'',ward=params.get('ward')??'',sort=params.get('sort')??'newest',size=result.pagination.pageSize;
   const specialty=params.get('specialty')??'',minYear=params.get('minYear')??'',maxYear=params.get('maxYear')??'';
+  const group=params.get('group')??'';
   const {data:rows,pagination:{page,total,totalPages}}=result;
   async function more() {
     if(pending.current)return;
@@ -26,14 +29,14 @@ export default function PartnerCompanyList({initial,queryString,requestHref}:{in
     }catch(cause){if(!controller.signal.aborted)setError(cause instanceof Error?cause.message:'Chưa tải được kết quả.');}
     finally{if(!controller.signal.aborted){setBusy(false);pending.current=null;}}
   }
-  return <div>
+  return <CompanySelectionProvider><div className="partner-list-tools"><span>Chọn vài doanh nghiệp để đối chiếu và liên hệ.</span><Link href="/account/companies/saved">♡ Doanh nghiệp đã lưu</Link></div><div>
     {rows.length ? <ul className="company-directory-list">
-      {rows.map(({id,publicSlug,name,trade,province,year,employees,market})=>{
-        const detail=companyPath(id,publicSlug)+'?'+new URLSearchParams({q:keyword,province:provinceFilter,ward,page:String(page),sort,size:String(size),specialty,minYear,maxYear});
+      {rows.map(({id,publicSlug,name,trade,province,year,employees,market,partnerType})=>{
+        const detail=companyPath(id,publicSlug)+'?'+new URLSearchParams({group,q:keyword,province:provinceFilter,ward,page:String(page),sort,size:String(size),specialty,minYear,maxYear});
         return <li key={id}><article className="company-directory-row">
           <span className="company-directory-avatar" aria-hidden="true"><Icon name="industrial" size={28}/></span>
           <div className="company-directory-main">
-            <div className="company-directory-tags"><span>{province}</span><span className="company-access-badge">Liên hệ miễn phí</span></div>
+            <div className="company-directory-tags"><span>{province}</span>{partnerType&&<span>{companyGroupLabel(partnerType)}</span>}<span className="company-access-badge">Liên hệ miễn phí</span></div>
             <h3><Link href={detail}>{name}</Link></h3>
             <p className="company-directory-trade">{companySummary(trade)}</p>
             <dl className="company-directory-facts">
@@ -43,7 +46,7 @@ export default function PartnerCompanyList({initial,queryString,requestHref}:{in
             </dl>
           </div>
           <div className="company-directory-action"><Link className="button button-primary" href={detail}>Xem hồ sơ <span aria-hidden="true">→</span></Link>
-            <small>Thông tin năng lực &amp; liên hệ</small></div>
+            <small>Thông tin năng lực &amp; liên hệ</small><CompanySelectionActions id={id}/></div>
         </article></li>;
       })}
     </ul> : <div className="partner-card partner-no-results"><h3>Chưa thấy doanh nghiệp phù hợp</h3>
@@ -53,5 +56,5 @@ export default function PartnerCompanyList({initial,queryString,requestHref}:{in
     {rows.length>0&&<p className="company-loaded-count" role="status">Đang hiển thị {rows.length.toLocaleString('vi-VN')} / {total.toLocaleString('vi-VN')} doanh nghiệp</p>}
     {page<totalPages&&<><LoadMoreButton label="doanh nghiệp" remaining={Math.max(0,total-page*size)} busy={busy} error={error} onClick={more}/>
       <noscript><a href={'/find-partners?'+new URLSearchParams({...Object.fromEntries(params),page:String(page+1)})+'#ket-qua'}>Xem thêm doanh nghiệp</a></noscript></>}
-  </div>;
+  </div></CompanySelectionProvider>;
 }

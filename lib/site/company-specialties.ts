@@ -7,4 +7,5 @@ export const companySpecialties=[
   ['steel','Kết cấu thép','industrial','kết cấu thép;nhà thép'],
   ['interior','Nội thất','civil','nội thất'],
   ['materials','Vật liệu','commercial','vật liệu'],
+  ['industrial','Nhà xưởng','industrial','nhà xưởng;xây dựng công nghiệp;nhà máy'],
 ] as const;

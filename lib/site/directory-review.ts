@@ -1,4 +1,4 @@
-export type DirectoryAdminRow={id:string;name:string;trade:string;province:string;ward:string;hasContact:boolean;addressStatus:string;needsSupplement?:boolean;published:boolean};
+export type DirectoryAdminRow={id:string;name:string;trade:string;province:string;ward:string;hasContact:boolean;addressStatus:string;needsSupplement?:boolean;published:boolean;partnerType?:string};
 export function directoryIssues(row:Pick<DirectoryAdminRow,'ward'|'hasContact'|'addressStatus'|'needsSupplement'>) {
   return [...(row.needsSupplement?['Cần bổ sung']:[]),...(!row.hasContact?['Thiếu liên hệ']:[]),...(!row.ward||row.addressStatus==='review'?['Kiểm tra địa chỉ']:[])];
 }

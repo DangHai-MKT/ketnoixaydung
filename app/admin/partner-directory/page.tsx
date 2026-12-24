@@ -35,6 +35,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Query>})
   const total=totals[0][0], matched=totals[1][0].count;
   const pages=Math.max(1,Math.ceil(matched/size)),page=Math.min(rawPage,pages);
   const rows=await db.select({id:companies.id,name:companies.name,trade:companies.trade,province:companies.province,
+    partnerType:sql<string>`coalesce(${companies.profile}->>'partnerType','')`,
     ward:sql<string>`coalesce(${companies.profile}->>'ward','')`,addressStatus:sql<string>`coalesce(${companies.profile}->>'addressStatus','')`,
     hasContact,needsSupplement,published:sql<boolean>`${companies.publishedAt} IS NOT NULL`}).from(companies).where(where)
     .orderBy(desc(companies.createdAt),desc(companies.id)).limit(size).offset((page-1)*size);

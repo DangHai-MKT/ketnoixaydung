@@ -2,9 +2,9 @@ import {getCurrentActor} from '../lib/auth/server';
 import {listCompanyDirectory} from '../services/company-directory';
 import PartnerCompanyList from './PartnerCompanyList';
 import type {CompanySearchInput} from '../lib/site/company-search';
-export default async function PartnerCompanyResults({keyword,province,ward,page,sort='newest',size=12,specialty='',minYear='',maxYear=''}:{keyword:string;province:string;ward:string;page:number;showRequest:boolean;sort?:string;size?:number;specialty?:string;minYear?:string;maxYear?:string}) {
+export default async function PartnerCompanyResults({keyword,province,ward,page,sort='newest',size=12,specialty='',minYear='',maxYear='',group=''}:{keyword:string;province:string;ward:string;page:number;showRequest:boolean;sort?:string;size?:number;specialty?:string;minYear?:string;maxYear?:string;group?:string}) {
   const actor=await getCurrentActor();
-  const filters={q:keyword,province,ward,sort,size:String(size),page:String(page),specialty,minYear,maxYear} satisfies CompanySearchInput;
+  const filters={group,q:keyword,province,ward,sort,size:String(size),page:String(page),specialty,minYear,maxYear} satisfies CompanySearchInput;
   const result=await listCompanyDirectory(filters,actor?.status==='active'?actor.id:undefined);
   const queryString=new URLSearchParams(filters).toString();
   const requestHref='?'+new URLSearchParams({...filters,request:'1'})+'#dang-nhu-cau';

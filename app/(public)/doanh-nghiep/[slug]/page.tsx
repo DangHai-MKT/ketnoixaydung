@@ -14,6 +14,9 @@ import DiscoveryLinks from '../../../../components/DiscoveryLinks';
 import {topicLinks,specialtyLinks} from '../../../../lib/site/discovery';
 import {discoverCompanies,discoverProjects} from '../../../../services/content-discovery';
 import {publicCompanyExtras} from '../../../../services/company-profile';
+import {CompanyDetailTools} from '../../../../components/CompanySelection';
+import {companyGroupLabel} from '../../../../lib/site/company-groups';
+import CompanyTopicLinks from '../../../../components/CompanyTopicLinks';
 
 export const dynamic='force-dynamic';
 type Props={params:Promise<{slug:string}>;searchParams:Promise<{q?:string;province?:string;ward?:string;page?:string;sort?:string;size?:string;specialty?:string;minYear?:string;maxYear?:string}>};
@@ -55,6 +58,7 @@ export default async function Page({params,searchParams}:Props) {
       {workspace.claimed&&<p className="cw-verified">✓ Đã xác minh đại diện quản lý hồ sơ</p>}
       <div className="company-profile-highlights">
         <span><strong>Địa bàn</strong>{province}</span>
+        {profile.partnerType&&<span><strong>Nhóm đối tác</strong>{companyGroupLabel(profile.partnerType)}</span>}
         {profile.year&&<span><strong>Thành lập</strong>{profile.year}</span>}
         {profile.employees&&<span><strong>Quy mô nhân sự</strong>{profile.employees}</span>}
         {company.publishedAt&&<span><strong>Công bố hồ sơ</strong><time dateTime={company.publishedAt.toISOString()}>{company.publishedAt.toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</time></span>}
@@ -78,6 +82,7 @@ export default async function Page({params,searchParams}:Props) {
     </div><aside className="company-profile-sidebar" aria-label="Kết nối doanh nghiệp">
       <section className="partner-card company-contact-panel" data-nosnippet><div className="company-contact-icon" aria-hidden="true"><Icon name="users" size={26}/></div>
         <h2>Liên hệ nhà cung cấp</h2>
+        <CompanyDetailTools id={id}/>
         <div className="cw-public-actions"><Link className="cw-primary" href={'/company-connect?action=inquiry&company='+id}>Gửi nhu cầu hợp tác →</Link><small>Miễn phí · Theo dõi phản hồi trong tài khoản</small>{!workspace.claimed&&<Link className="cw-secondary" href={'/company-connect?action=claim&company='+id}>Đây là doanh nghiệp của tôi</Link>}</div>
         {hasContact ? <><p className="company-access-badge">Thông tin liên hệ miễn phí</p>
           <dl className="company-contact-facts">{[['Người phụ trách',profile.contactPerson],['Địa chỉ',profile.address],['Điện thoại',profile.phone],['Hotline',profile.hotline],['Email',profile.email]].map(([label,value])=>value&&<div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
@@ -100,6 +105,7 @@ export default async function Page({params,searchParams}:Props) {
       <p className="company-section-number">DỰ ÁN LIÊN QUAN</p><h2>Các dự án bạn được quyền xem</h2><p>Chỉ hiển thị dự án thuộc quyền truy cập của bạn. Sự tham gia của doanh nghiệp do người đăng khai báo.</p>
       <ul>{accessibleProjects.map(project=><li key={project.id+'-'+project.versionNo}><div><span className="company-access-badge">Phiên bản {project.versionNo} · Do người đăng khai báo</span><h3><Link href={project.href}>{project.title}</Link></h3><p>{project.participants.map(item=>participantRoles[item.role]+(item.scope?' · '+item.scope:'')).join('; ')}</p></div><Link className="button button-secondary" href={project.href}>Xem dự án →</Link></li>)}</ul>
     </section>}
+    <CompanyTopicLinks province={province} limit={4}/>
     <DiscoveryLinks title="Tham khảo thêm doanh nghiệp" intro="Đối chiếu chuyên môn và địa bàn trong các hồ sơ công khai trước khi liên hệ." links={related} currentPath={path}/>
     <DiscoveryLinks title="Khám phá cơ hội dự án" intro="Các tin công khai được gợi ý theo địa bàn và lĩnh vực. Đây không phải danh sách công trình do doanh nghiệp này thực hiện." links={opportunities}/>
     <DiscoveryLinks title="Tìm theo chuyên môn" intro="Tiếp tục tìm đơn vị phù hợp với từng hạng mục công việc." links={topics} compact/>

@@ -5,6 +5,7 @@ import {getPublicMarketplaceSummary} from '../../../services/public-projects';
 import {discoverCompanies,discoverProjects,companyDiscoveryAreas} from '../../../services/content-discovery';
 import {discoveryProvince,projectBrowseLink,companyBrowseLink,specialtyLinks,topicLinks} from '../../../lib/site/discovery';
 import DiscoveryLinks from '../../../components/DiscoveryLinks';
+import CompanyTopicLinks from '../../../components/CompanyTopicLinks';
 export const dynamic='force-dynamic';
 export const metadata=publicMetadata('/kham-pha','Khám phá dự án và đối tác xây dựng','Tìm thông tin dự án, doanh nghiệp xây dựng và hướng dẫn hợp tác theo lĩnh vực, chuyên môn và địa bàn thực tế.');
 export default async function Page(){
@@ -21,6 +22,7 @@ export default async function Page(){
     {areas.length>0&&<section className="discovery-section"><header><span className="discovery-kicker">ĐỊA BÀN</span><h2>Tìm cơ hội gần khu vực của bạn</h2><p>Chọn địa phương để xem dự án và doanh nghiệp đang được công bố.</p></header><div className="discovery-chips">{areas.map(area=><span key={area}>{projectAreas.has(area)&&<Link href={projectBrowseLink(area)}>Dự án tại {area}</Link>}{partnerAreas.has(area)&&<Link href={companyBrowseLink(area)}>Đối tác tại {area}</Link>}</span>)}</div></section>}
     <DiscoveryLinks title="Dự án để bạn khám phá" intro="Mở từng tin để xem giai đoạn, giới thiệu và phạm vi thông tin." links={projects}/>
     <DiscoveryLinks title="Doanh nghiệp để bạn tìm hiểu" intro="Đối chiếu chuyên môn và năng lực trước khi quyết định hợp tác." links={companies}/>
+    <CompanyTopicLinks/>
     <DiscoveryLinks title="Tiếp tục hành trình của bạn" links={topicLinks()} currentPath="/kham-pha" compact/>
   </main>;
 }

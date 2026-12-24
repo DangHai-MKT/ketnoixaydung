@@ -7,6 +7,7 @@ import {cmsPublicPath} from '../lib/cms/content';
 import {listCompanySitemapEntries} from '../services/public-companies';
 import {projectPath} from '../lib/site/public-paths';
 import {companyPath} from '../lib/site/company-display';
+import {companyTopicCatalog} from '../services/company-topics';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +16,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (!origin) return [];
   const paths = ['/', '/projects', '/find-partners', '/kham-pha', ...Object.keys(editorialPages)];
   if (cmsEnabled()) paths.push('/news');
+  const topics=await companyTopicCatalog();
+  if(topics.length)paths.push('/doi-tac',...topics.map(row=>row.href));
   const content = await listCmsSitemapEntries(50000 - paths.length);
   const projects = await listProjectSitemapEntries(50000 - paths.length - content.length);
   const companies = await listCompanySitemapEntries(50000-paths.length-content.length-projects.length);

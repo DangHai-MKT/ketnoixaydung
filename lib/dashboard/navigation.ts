@@ -57,6 +57,7 @@ export function dashboardNavigation(mode: DashboardMode, roles: readonly Role[],
     ] },
     { label: 'Báo cáo đơn mua', href: '/account/disputes', icon: 'shield' },
     { label: 'Doanh nghiệp & nhu cầu', href: '/account/companies', icon: 'commercial' },
+    { label: 'Doanh nghiệp đã lưu', href: '/account/companies/saved', icon: 'users' },
     { label: 'Hoàn POINT cho đơn mua', href: '/account/refunds', icon: 'wallet' },
     { label: 'Điểm của tôi', href: '/account/wallet', icon: 'wallet', children: [
       { label: 'Nạp điểm', href: '/account/wallet/top-up' }, { label: 'Lịch sử đơn mua', href: '/account/purchases' },

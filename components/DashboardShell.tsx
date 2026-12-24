@@ -41,6 +41,7 @@ export default function DashboardShell({ children, mode, name, roles, unread: in
   const workspaceLabel = mode === 'buyer' && sellerEnabled ? 'Tài khoản mua & bán' : dashboardNames[mode];
   const base = mode === 'buyer' ? '/account' : `/${mode}`;
   const active = (href: string) => {
+    if(href==='/account/companies'&&pathname==='/account/companies/saved')return false;
     if (href.includes('#')) return false;
     const [path, query] = href.split('?');
     if (query) return pathname === path && [...new URLSearchParams(query)].every(([key, value]) => params.get(key) === value);
@@ -55,9 +56,3 @@ export default function DashboardShell({ children, mode, name, roles, unread: in
     <div className="dash-content" id="dashboard-content" tabIndex={-1}>{children}<footer className="dash-footer">© {new Date().getFullYear()} {siteIdentity.name}<a href="/">Về trang hiển thị ↗</a></footer></div>
   </div>;
 }
-
-
-
-
-
-

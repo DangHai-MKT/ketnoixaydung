@@ -6,6 +6,9 @@ import {bulkCompanyPublication} from '../lib/site/partner-directory-actions';
 import {directoryIssues,type DirectoryAdminRow} from '../lib/site/directory-review';
 import {companySummary} from '../lib/site/company-display';
 
+import CompanyGroupAssignment from './CompanyGroupAssignment';
+import {companyGroupLabel} from '../lib/site/company-groups';
+
 export default function CompanyDirectoryAdminTable({rows,returnTo}:{rows:DirectoryAdminRow[];returnTo:string}) {
   const [selected,setSelected]=useState<Set<string>>(new Set());
   const [result,submit,pending]=useActionState(bulkCompanyPublication,{message:'',ok:false});
@@ -35,6 +38,8 @@ export default function CompanyDirectoryAdminTable({rows,returnTo}:{rows:Directo
         </div>}
       </fieldset>
     </form>
+    <CompanyGroupAssignment ids={[...selected]}/>
+
     {rows.length ? <div className="directory-table-wrap"><table className="directory-table"><thead><tr>
       <th scope="col"><span className="sr-only">Chọn hồ sơ</span></th><th scope="col">Doanh nghiệp</th><th scope="col">Địa bàn</th>
       <th scope="col">Chất lượng hồ sơ</th><th scope="col">Hiển thị</th><th scope="col">Thao tác</th>
@@ -45,7 +50,7 @@ export default function CompanyDirectoryAdminTable({rows,returnTo}:{rows:Directo
           const next=new Set(selected);if(e.target.checked)next.add(row.id);else next.delete(row.id);change([...next]);
         }}/></td>
         <td data-label="Doanh nghiệp"><Link className="directory-company-name" href={'/admin/partner-directory/'+row.id+'?returnTo='+encodeURIComponent(returnTo)}>{row.name}</Link>
-          <span className="directory-company-trade">{companySummary(row.trade,105)}</span></td>
+          <span className="directory-company-trade">{companySummary(row.trade,105)}</span><small>{companyGroupLabel(row.partnerType)}</small></td>
         <td data-label="Địa bàn"><strong>{row.province}</strong><small>{row.ward||'Chưa xác định phường/xã'}</small></td>
         <td data-label="Chất lượng">{issues.length?issues.map(issue=><span className="directory-badge is-warning" key={issue}>{issue}</span>):<span className="directory-badge is-ready">Đủ thông tin cơ bản</span>}</td>
         <td data-label="Hiển thị"><span className={'directory-badge '+(row.published?'is-public':'is-internal')}>{row.published?'Công khai':'Nội bộ'}</span></td>

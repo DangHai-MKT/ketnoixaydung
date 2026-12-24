@@ -860,6 +860,11 @@ export const partnerCompanies = pgTable('partner_companies', {
   createdAt: now(),
 },t=>[uniqueIndex('partner_companies_public_slug_uq').on(t.publicSlug)]);
 
+export const companyShortlist=pgTable('company_shortlist',{
+  userId:uuid('user_id').notNull().references(()=>users.id,{onDelete:'cascade'}),
+  companyId:uuid('company_id').notNull().references(()=>partnerCompanies.id,{onDelete:'cascade'}),createdAt:now(),
+},t=>[primaryKey({columns:[t.userId,t.companyId]}),index('company_shortlist_recent_idx').on(t.userId,t.createdAt)]);
+
 export const companyClaims = pgTable('company_claims', {
   id:uuid('id').primaryKey(),companyId:uuid('company_id').notNull().references(()=>partnerCompanies.id),
   userId:uuid('user_id').notNull().references(()=>users.id),position:text('position').notNull(),phone:text('phone').notNull(),

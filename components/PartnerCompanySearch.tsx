@@ -6,31 +6,34 @@ import vietnamWards from '../lib/projects/vietnam-wards.json';
 import {companySorts,companySpecialties} from '../lib/site/company-search';
 import ProjectWardPicker from './ProjectWardPicker';
 import Icon from './MarketplaceIcon';
+import {companyGroups} from '../lib/site/company-groups';
 const wards:Readonly<Record<string,readonly string[]>>=vietnamWards;
-export default function PartnerCompanySearch({keyword,province,ward,sort='newest',size=12,specialty='',minYear='',maxYear=''}:{keyword:string;province:string;ward:string;sort?:string;size?:number;specialty?:string;minYear?:string;maxYear?:string}) {
+export default function PartnerCompanySearch({keyword,province,ward,sort='newest',size=12,specialty='',minYear='',maxYear='',group=''}:{keyword:string;province:string;ward:string;sort?:string;size?:number;specialty?:string;minYear?:string;maxYear?:string;group?:string}) {
   const router=useRouter(),dialog=useRef<HTMLDialogElement>(null);
-  const [open,setOpen]=useState(false),[draft,setDraft]=useState({province,ward,sort,size:String(size),specialty,minYear,maxYear});
-  const filters={q:keyword,province,ward,sort,size:String(size),specialty,minYear,maxYear};
+  const [open,setOpen]=useState(false),[draft,setDraft]=useState({group,province,ward,sort,size:String(size),specialty,minYear,maxYear});
+  const filters={group,q:keyword,province,ward,sort,size:String(size),specialty,minYear,maxYear};
   const [error,setError]=useState('');
   function navigate(change:Record<string,string>) {
     const query=new URLSearchParams({...filters,...change});
     for(const [key,value] of [...query])if(!value||(key==='sort'&&value==='newest')||(key==='size'&&value==='12'))query.delete(key);
     router.push('/find-partners'+(query.size?'?'+query:'')+'#ket-qua');
   }
-  const count=Number(!!province)+Number(!!ward)+Number(!!specialty)+Number(!!(minYear||maxYear));
+  const count=Number(!!group)+Number(!!province)+Number(!!ward)+Number(!!specialty)+Number(!!(minYear||maxYear));
   return <div className="company-discovery">
+    <div className="partner-group-picker" role="group" aria-label="Bạn đang cần ai?"><strong>Bạn đang cần ai?</strong><div>{[['','Tất cả đối tác','users'],...companyGroups.map(([key,label,icon])=>[key,label,icon])].map(([key,label,icon])=><button key={key} type="button" aria-pressed={group===key} onClick={()=>navigate({group:key})}><Icon name={icon} size={20}/>{label}</button>)}</div></div>
     <form className="company-keyword-search" onSubmit={event=>{event.preventDefault();navigate({q:String(new FormData(event.currentTarget).get('q')??'')});}}>
       <label htmlFor="company-keyword">Chuyên môn hoặc tên doanh nghiệp</label>
       <div><input id="company-keyword" name="q" type="search" maxLength={100} defaultValue={keyword} placeholder="Ví dụ: PCCC, cơ điện, thi công nhà xưởng"/>
         <button className="button button-primary" type="submit"><Icon name="search" size={18}/>Tìm đối tác</button></div>
     </form>
     <div className="p2-filter-toolbar"><button className="p2-filter-trigger" type="button" aria-haspopup="dialog" aria-expanded={open} aria-controls="company-filter-panel"
-      onClick={()=>{setError('');setDraft({province,ward,sort,size:String(size),specialty,minYear,maxYear});dialog.current?.showModal();setOpen(true);}}><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M3 4h18l-7 8v6l-4 2v-8L3 4Z"/></svg>Lọc{count>0&&<span>{count}</span>}</button>
+      onClick={()=>{setError('');setDraft({group,province,ward,sort,size:String(size),specialty,minYear,maxYear});dialog.current?.showModal();setOpen(true);}}><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M3 4h18l-7 8v6l-4 2v-8L3 4Z"/></svg>Lọc{count>0&&<span>{count}</span>}</button>
       <div className="p2-filter-quick" role="group" aria-label="Chọn nhanh chuyên môn">{[['','Tất cả','all'],...companySpecialties.map(([key,label,icon])=>[key,label,icon])].map(([key,label,icon])=>
         <button type="button" key={key} aria-pressed={specialty===key} onClick={()=>navigate({specialty:key})}><Icon name={icon} size={20}/>{label}</button>)}</div></div>
     <div className="p2-filter-sortbar" role="group" aria-label="Sắp xếp doanh nghiệp"><strong>Sắp xếp theo</strong>{companySorts.map(([key,label])=>
       <button type="button" key={key} aria-pressed={sort===key} onClick={()=>navigate({sort:key})}>{label}</button>)}</div>
-    {(keyword||province||ward||specialty||minYear||maxYear)&&<div className="company-active-filters" aria-label="Bộ lọc đang áp dụng">
+    {(keyword||province||ward||specialty||minYear||maxYear||group)&&<div className="company-active-filters" aria-label="Bộ lọc đang áp dụng">
+      {group&&<button onClick={()=>navigate({group:''})} aria-label="Xóa nhóm đối tác">{companyGroups.find(([key])=>key===group)?.[1]} ×</button>}
       {specialty&&<button onClick={()=>navigate({specialty:''})} aria-label="Xóa chuyên môn">{companySpecialties.find(([key])=>key===specialty)?.[1]} ×</button>}
       {(minYear||maxYear)&&<button onClick={()=>navigate({minYear:'',maxYear:''})} aria-label="Xóa năm thành lập">Thành lập: {minYear||'Trước'}–{maxYear||'nay'} ×</button>}
       {keyword&&<button onClick={()=>navigate({q:''})} aria-label="Xóa từ khóa">{keyword} ×</button>}
@@ -50,7 +53,7 @@ export default function PartnerCompanySearch({keyword,province,ward,sort='newest
           <fieldset><legend>Năm thành lập</legend><p className="company-filter-hint">Lọc doanh nghiệp có năm thành lập trong khoảng bạn chọn.</p><div className="p2-filter-fields">
             <label>Từ năm<input type="number" min="1800" max={new Date().getFullYear()} placeholder="Không giới hạn" value={draft.minYear} onChange={event=>setDraft({...draft,minYear:event.target.value})}/></label>
             <label>Đến năm<input type="number" min="1800" max={new Date().getFullYear()} placeholder="Không giới hạn" value={draft.maxYear} onChange={event=>setDraft({...draft,maxYear:event.target.value})}/></label></div></fieldset>
-        </div><footer className="p2-filter-footer">{error&&<p role="alert" className="auth-error">{error}</p>}<button className="button button-secondary" type="button" onClick={()=>{setDraft({province:'',ward:'',sort:'newest',size:'12',specialty:'',minYear:'',maxYear:''});setError('');}}>Đặt lại</button><button className="button button-primary" type="submit">Áp dụng bộ lọc</button></footer>
+        </div><footer className="p2-filter-footer">{error&&<p role="alert" className="auth-error">{error}</p>}<button className="button button-secondary" type="button" onClick={()=>{setDraft({group:'',province:'',ward:'',sort:'newest',size:'12',specialty:'',minYear:'',maxYear:''});setError('');}}>Đặt lại</button><button className="button button-primary" type="submit">Áp dụng bộ lọc</button></footer>
       </form>
     </dialog>
   </div>;

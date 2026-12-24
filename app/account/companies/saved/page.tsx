@@ -1,0 +1,10 @@
+import Link from 'next/link';
+import {requirePageActor} from '../../../../lib/auth/server';
+import {listSavedCompanies} from '../../../../services/company-shortlist';
+import {WorkspacePage,workspaceMetadata} from '../../../../components/CompanyWorkspace';
+import {CompanySelectionProvider,CompanySelectionActions} from '../../../../components/CompanySelection';
+import {companyPath,companySummary} from '../../../../lib/site/company-display';
+export const metadata={...workspaceMetadata,title:'Doanh nghiệp đã lưu | Kết Nối Xây Dựng'};
+export default async function Page({searchParams}:{searchParams:Promise<{page?:string}>}){const actor=await requirePageActor('/account/companies/saved'),query=await searchParams,page=typeof query.page==='string'&&/^[1-9]\d{0,3}$/.test(query.page)?Number(query.page):1;const result=await listSavedCompanies(actor,page);
+  return <WorkspacePage eyebrow="DANH SÁCH CỦA BẠN" title="Doanh nghiệp đã lưu" intro="Giữ lại đơn vị phù hợp để so sánh năng lực và tiếp tục trao đổi khi cần."><CompanySelectionProvider><section className="cw-card">{result.rows.length?<div className="partner-saved-grid">{result.rows.map(({id,company})=><article className="partner-saved-card" key={id}><small>{company?.province??'HỒ SƠ TẠM ẨN'}</small><h2>{company?<Link href={companyPath(id,company.publicSlug)}>{company.name}</Link>:'Doanh nghiệp không còn công khai'}</h2>{company&&<p>{companySummary(company.trade)}</p>}<CompanySelectionActions id={id}/>{company&&<Link className="partner-saved-link" href={'/company-connect?action=inquiry&company='+id}>Gửi nhu cầu hợp tác →</Link>}</article>)}</div>:<div className="cw-empty"><h2>Bắt đầu danh sách đối tác của bạn</h2><p>Chọn “Lưu doanh nghiệp” trong Tìm đối tác để quay lại những hồ sơ phù hợp.</p><Link className="cw-primary" href="/find-partners">Tìm doanh nghiệp →</Link></div>}<nav className="cw-actions" aria-label="Phân trang">{page>1&&<Link className="cw-secondary" href={'?page='+(page-1)}>← Trang trước</Link>}{result.hasMore&&<Link className="cw-secondary" href={'?page='+(page+1)}>Trang tiếp →</Link>}</nav></section></CompanySelectionProvider></WorkspacePage>;
+}

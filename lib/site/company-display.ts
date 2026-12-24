@@ -6,7 +6,7 @@ export function companySummary(value:string, max=150) {
   const cut=text.slice(0,max);
   return cut.slice(0,cut.lastIndexOf(' ')>max/2?cut.lastIndexOf(' '):max).trimEnd()+'…';
 }
-export function companyResultsPath(query:{q?:string;province?:string;ward?:string;page?:string;sort?:string;size?:string;specialty?:string;minYear?:string;maxYear?:string}) {
+export function companyResultsPath(query:{q?:string;province?:string;ward?:string;page?:string;sort?:string;size?:string;specialty?:string;minYear?:string;maxYear?:string;group?:string}) {
   const p=new URLSearchParams();
   if (query.q) p.set('q',query.q.slice(0,100));
   if (query.province) p.set('province',query.province.slice(0,100));
@@ -15,6 +15,7 @@ export function companyResultsPath(query:{q?:string;province?:string;ward?:strin
   if(query.sort&&['newest','oldest','established','name_asc','name_desc'].includes(query.sort))p.set('sort',query.sort);
   if(query.size&&['12','24','48'].includes(query.size))p.set('size',query.size);
   if(query.specialty)p.set('specialty',query.specialty.slice(0,30));
+  if(query.group&&['contractor','crew','supplier','consultant'].includes(query.group))p.set('group',query.group);
   for(const key of ['minYear','maxYear'] as const)if(query[key]&&/^\d{4}$/.test(query[key]))p.set(key,query[key]);
   return '/find-partners'+(p.size?'?'+p:'')+'#ket-qua';
 }

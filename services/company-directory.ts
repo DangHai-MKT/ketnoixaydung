@@ -5,11 +5,14 @@ import {db} from '../db/client';
 import {partnerCompanies as companies} from '../db/schema';
 import {companySearch,companySpecialties,type CompanySearchInput} from '../lib/site/company-search';
 import {partnerSchemaUnavailable} from './partner-requests';
+import {companyGroups} from '../lib/site/company-groups';
 export async function listCompanyDirectory(input:CompanySearchInput,_buyerId?:string) {
   const filters=companySearch(input);
   const year=sql`CASE WHEN ${companies.profile}->>'year' ~ '^[0-9]{4}$' THEN (${companies.profile}->>'year')::int ELSE 9999 END`;
   const terms=companySpecialties.find(([key])=>key===filters.specialty)?.[3].split(';')??[];
+  const groupTerms=companyGroups.find(([key])=>key===filters.group)?.[3].split(';')??[];
   const where=and(isNotNull(companies.publishedAt),
+    filters.group?or(eq(sql<string>`${companies.profile}->>'partnerType'`,filters.group),and(sql`coalesce(${companies.profile}->>'partnerType','')=''`,or(...groupTerms.map(term=>sql`concat_ws(' ',${companies.trade},${companies.profile}->>'work') ILIKE ${'%'+term+'%'}`)))):undefined,
     terms.length?or(...terms.map(term=>sql`concat_ws(' ',${companies.trade},${companies.profile}->>'work') ILIKE ${'%'+term+'%'}`)):undefined,
     filters.minYear?sql`${year} >= ${Number(filters.minYear)}`:undefined,
     filters.maxYear?sql`${year} <= ${Number(filters.maxYear)}`:undefined,
@@ -24,7 +27,7 @@ export async function listCompanyDirectory(input:CompanySearchInput,_buyerId?:st
     .catch(error=>{if(partnerSchemaUnavailable(error))return [{total:0}];throw error;});
   const total=count.total,pages=Math.max(1,Math.ceil(total/filters.size)),page=Math.min(filters.page,pages);
   const rows=await db.select({id:companies.id,publicSlug:companies.publicSlug,name:companies.name,trade:companies.trade,province:companies.province,
-    year:sql<string>`coalesce(${companies.profile}->>'year','')`,
+    partnerType:sql<string>`coalesce(${companies.profile}->>'partnerType','')`,year:sql<string>`coalesce(${companies.profile}->>'year','')`,
     employees:sql<string>`coalesce(${companies.profile}->>'employees','')`,
     market:sql<string>`left(coalesce(${companies.profile}->>'market',''),120)`})
     .from(companies).where(where)

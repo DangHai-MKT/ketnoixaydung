@@ -10,12 +10,13 @@ const wards=url('export default '+await read('lib/projects/vietnam-wards.json'))
 const wardAliases=url('export default '+await read('lib/projects/vietnam-ward-aliases.json'));
 const wardHelpers=compile((await read('lib/projects/wards.ts')).replace('./vietnam-wards.json',wards).replace('./vietnam-ward-aliases.json',wardAliases));
 const specialties=compile(await read('lib/site/company-specialties.ts'));
-const {companySearch}=await import(compile((await read('lib/site/company-search.ts')).replace('../projects/locations',locations).replace('../projects/wards',wardHelpers).replaceAll('./company-specialties',specialties)));
+const groups=compile(await read('lib/site/company-groups.ts'));
+const {companySearch}=await import(compile((await read('lib/site/company-search.ts')).replace('../projects/locations',locations).replace('../projects/wards',wardHelpers).replaceAll('./company-specialties',specialties).replace('./company-groups',groups)));
 const publicPaths=compile(await read('lib/site/public-paths.ts'));
 const {companyResultsPath}=await import(compile((await read('lib/site/company-display.ts')).replace('./public-paths',publicPaths)));
 test('Invalid search parameters use bounded defaults and mismatched wards are discarded',()=>{
   const result=companySearch({q:['bad'],province:'unknown',ward:'Phường Ba Đình',size:'100000',page:'-1',sort:'random'});
-  assert.deepEqual(result,{specialty:'',minYear:'',maxYear:'',keyword:'',province:'',ward:'',size:12,page:1,sort:'newest'});
+  assert.deepEqual(result,{group:'',specialty:'',minYear:'',maxYear:'',keyword:'',province:'',ward:'',size:12,page:1,sort:'newest'});
   assert.equal(companySearch({page:'10000000000'}).page,1);
   assert.equal(companySearch({province:'Hà Nội',ward:'Phường Ba Đình'}).ward,'Phường Ba Đình');
 });
@@ -39,4 +40,10 @@ test('Company specialties, founding year and extended sorts are validated',()=>{
 test('Profile return links preserve detailed company filters',()=>{
   const link=new URL(companyResultsPath({specialty:'steel',minYear:'2000',maxYear:'2020',sort:'oldest'}),'http://localhost');
   assert.equal(link.searchParams.get('specialty'),'steel');assert.equal(link.searchParams.get('minYear'),'2000');assert.equal(link.searchParams.get('sort'),'oldest');
+});
+
+test('Partner groups survive profile navigation and reject unsupported values',()=>{
+  const filters=companySearch({group:'consultant',specialty:'mep',province:'Hà Nội'});
+  assert.equal(filters.group,'consultant');assert.equal(companySearch({group:'invalid'}).group,'');
+  assert.equal(new URL(companyResultsPath({group:filters.group,specialty:filters.specialty}),'http://localhost').searchParams.get('group'),'consultant');
 });

@@ -1,0 +1,5 @@
+'use client';
+import {useActionState} from 'react';
+import {assignCompanyGroup} from '../lib/site/company-group-actions';
+import {companyGroups} from '../lib/site/company-groups';
+export default function CompanyGroupAssignment({ids}:{ids:string[]}){const [state,action,pending]=useActionState(assignCompanyGroup,{ok:false,message:''});return <form action={action} className="partner-group-assignment"><div><strong>Phân nhóm doanh nghiệp đã chọn</strong><small>Chỉ chọn cùng nhóm khi hồ sơ thể hiện đúng loại dịch vụ.</small></div>{ids.map(id=><input key={id} type="hidden" name="companyId" value={id}/>)}<label><span className="sr-only">Nhóm đối tác</span><select name="group" required disabled={pending}><option value="">Chọn nhóm đối tác</option>{companyGroups.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><button className="cw-secondary" disabled={!ids.length||pending}>{pending?'Đang cập nhật…':'Áp dụng cho '+ids.length+' hồ sơ'}</button>{state.message&&<p role="status">{state.message}</p>}</form>;}
