@@ -1,5 +1,5 @@
 import {getCurrentActor} from '../../../../lib/auth/server';
-import {listAccessibleCompanyProjects} from '../../../../services/project-companies';
+import {listAccessibleCompanyProjects,listPublicCompanyProjects} from '../../../../services/project-companies';
 import {participantRoles} from '../../../../lib/projects/participants';
 import Link from 'next/link';
 import {companySeo} from '../../../../lib/site/detail-seo';
@@ -30,8 +30,9 @@ export default async function Page({params,searchParams}:Props) {
   const {id,name,trade,province,profile,website,publicSlug}=company;
   const path=companyPath(id,publicSlug);
   const seo=companySeo({id,publicSlug,name,trade,province,year:profile.year,market:profile.market,publishedAt:company.publishedAt});
-  const [related,opportunities,accessibleProjects]=await Promise.all([
+  const [related,opportunities,accessibleProjects,participatedProjects]=await Promise.all([
     discoverCompanies(province,trade,id),discoverProjects(province,trade),getCurrentActor().then(actor=>listAccessibleCompanyProjects(actor,id)),
+    listPublicCompanyProjects(id),
   ]);
   const hasContact=[profile.contactPerson,profile.address,profile.phone,profile.hotline,profile.email,profile.zalo,website].some(Boolean);
   const services=(profile.work??'').split(/;|\n/).map(t=>t.trim().replace(/^[✓✔]\s*/, '')).filter(Boolean);
@@ -86,6 +87,9 @@ export default async function Page({params,searchParams}:Props) {
       <section className="company-profile-help"><h2>Cần thêm lựa chọn?</h2><p>Gửi công việc và địa bàn bạn đang cần để được hỗ trợ tìm đối tác.</p>
         <Link href={'/find-partners?'+new URLSearchParams({province,request:'1'})+'#dang-nhu-cau'}>Nhờ sàn giới thiệu →</Link></section>
     </aside></div>
+    <section className="partner-card company-profile-section company-project-links"><h2>Các dự án đã tham gia</h2><p>Do người đăng dự án khai báo và cho phép công khai sau khi được duyệt.</p>
+      {participatedProjects.length>0?<ul>{participatedProjects.map(project=><li key={project.id+'-'+project.role}><div><span className="company-access-badge">{participantRoles[project.role as keyof typeof participantRoles]??'Đơn vị tham gia'}</span><h3><Link href={project.href}>{project.title}</Link></h3></div><Link className="button button-secondary" href={project.href}>Xem dự án →</Link></li>)}</ul>:<p className="company-project-empty">Chưa có dự án được công bố liên kết với doanh nghiệp này.</p>}
+    </section>
     {accessibleProjects.length>0&&<section className="partner-card company-profile-section company-project-links" data-nosnippet>
       <p className="company-section-number">DỰ ÁN LIÊN QUAN</p><h2>Các dự án bạn được quyền xem</h2><p>Chỉ hiển thị dự án thuộc quyền truy cập của bạn. Sự tham gia của doanh nghiệp do người đăng khai báo.</p>
       <ul>{accessibleProjects.map(project=><li key={project.id+'-'+project.versionNo}><div><span className="company-access-badge">Phiên bản {project.versionNo} · Do người đăng khai báo</span><h3><Link href={project.href}>{project.title}</Link></h3><p>{project.participants.map(item=>participantRoles[item.role]+(item.scope?' · '+item.scope:'')).join('; ')}</p></div><Link className="button button-secondary" href={project.href}>Xem dự án →</Link></li>)}</ul>

@@ -8,9 +8,10 @@ import {applyProjectCompanyLinks} from '../../scripts/apply-project-company-link
 const env=dotenv.parse(readFileSync('.env.local')),url=new URL(env.DATABASE_URL);
 assert(['127.0.0.1','localhost'].includes(url.hostname));assert.equal(url.pathname,'/construction_marketplace_migration_test');Object.assign(process.env,env);
 await import('../../scripts/register-typescript-runtime.mjs');
-const {pool}=await import('../../db/client.ts');
-const {createProject,updateDraft,projectDetail}=await import('../../services/project-listings.ts');
-const {searchProjectCompanies,listAccessibleCompanyProjects}=await import('../../services/project-companies.ts');
+const {pool,db}=await import('../../db/client.ts');
+const {createProject,updateDraft,projectDetail,submitProject}=await import('../../services/project-listings.ts');
+const {moderateProject}=await import('../../services/project-moderation.ts');
+const {searchProjectCompanies,listAccessibleCompanyProjects,listPublicCompanyProjects,listPublicProjectCompanies,linkManualParticipantCompanies}=await import('../../services/project-companies.ts');
 const c=new pg.Client({connectionString:env.DATABASE_URL,password:env.PGPASSWORD||undefined});await c.connect();
 try{
  console.log('Migration:',await applyProjectCompanyLinks(c,'construction_marketplace_migration_test'));assert.equal(await applyProjectCompanyLinks(c,'construction_marketplace_migration_test'),'ALREADY_APPLIED');await assert.rejects(applyProjectCompanyLinks(c,'wrong_database'),/WRONG_DATABASE/);
@@ -39,6 +40,25 @@ try{
  assert.equal((await listAccessibleCompanyProjects(actor,company))[0].versionNo,1);assert((await listAccessibleCompanyProjects(actor,company))[0].href.endsWith('?version='+version));assert.equal((await listAccessibleCompanyProjects(asActor(admin,['super_admin']),company))[0].versionNo,1);
  await c.query("UPDATE users SET status='suspended' WHERE id=$1",[buyer]);assert.deepEqual(await listAccessibleCompanyProjects(asActor(buyer),company),[]);await c.query("UPDATE users SET status='active' WHERE id=$1",[buyer]);
  await c.query('UPDATE partner_companies SET published_at=NULL WHERE id=$1',[company]);const body={...input,versionId:v2,revision:detail.project.revision,privateData:{participants:[participant]}};delete body.requestId;await updateDraft(actor,made.id,body);assert.equal((await projectDetail(actor,made.id)).participants[0].name,'QA Chánh Nghĩa '+token);await c.query('UPDATE partner_companies SET published_at=now() WHERE id=$1',[company]);
- if(process.argv.includes('--seed-ui')){const {hashPassword}=await import('better-auth/crypto');const password=randomBytes(20).toString('base64url');await c.query('INSERT INTO account(id,account_id,provider_id,user_id,password) VALUES($1,$2::uuid::text,\'credential\',$2::uuid,$3)',[randomUUID(),seller,await hashPassword(password)]);const row=(await c.query('SELECT public_slug FROM partner_companies WHERE id=$1',[company])).rows[0];await mkdir('tmp/company-participants-ui',{recursive:true});await writeFile('tmp/company-participants-ui/session.json',JSON.stringify({email:sellerEmail,password,projectId:made.id,companyId:company,companySlug:row.public_slug,query:token,name:'QA Chánh Nghĩa '+token}),{mode:0o600});}
+ assert.deepEqual(await listPublicCompanyProjects(company),[]);
+ const manual={name:'QA Doanh nghiệp kết nối '+token,role:'design_consultant',scope:'PRIVATE_SCOPE',stage:'',source:'',checkedOn:'',status:'unverified',contact:'PRIVATE_CONTACT',phone:'0901234567',publicListing:true,companyProvince:'Hà Nội'};
+ const fresh=await createProject(actor,{...input,requestId:randomUUID(),privateData:{participants:[manual]}});
+ const freshDetail=await projectDetail(actor,fresh.id),manualId=freshDetail.participants[0].companyId;
+ assert(manualId);assert.deepEqual(await listPublicProjectCompanies(fresh.id),[]);
+ assert.equal((await c.query('SELECT published_at FROM partner_companies WHERE id=$1',[manualId])).rows[0].published_at,null);
+ const concurrent=await Promise.all([1,2].map(()=>db.transaction(tx=>linkManualParticipantCompanies(tx,[manual],seller))));
+ assert(concurrent.every(rows=>rows[0].companyId===manualId));
+ const submitted=await submitProject(actor,fresh.id,fresh.revision,freshDetail.version.id);
+ assert.equal(submitted.state,'pending_review');
+ await moderateProject(asActor(admin,['super_admin']),fresh.id,{revision:submitted.revision,versionId:freshDetail.version.id,action:'approve',reason:'Đối chiếu dữ liệu giả lập liên kết doanh nghiệp.'});
+ const publicCompanies=await listPublicProjectCompanies(fresh.id),publicProjects=await listPublicCompanyProjects(manualId);
+ assert.equal(publicCompanies[0].id,manualId);assert.equal(publicProjects[0].id,fresh.id);
+ for(const secret of ['PRIVATE_SCOPE','PRIVATE_CONTACT','0901234567'])assert(!JSON.stringify({publicCompanies,publicProjects}).includes(secret));
+ const savedProfile=(await c.query('SELECT profile FROM partner_companies WHERE id=$1',[manualId])).rows[0].profile;
+ assert(!JSON.stringify(savedProfile).includes('0901234567'));
+ await c.query("UPDATE users SET status='suspended' WHERE id=$1",[seller]);assert.deepEqual(await listPublicCompanyProjects(manualId),[]);await c.query("UPDATE users SET status='active' WHERE id=$1",[seller]);
+ await c.query('UPDATE partner_companies SET published_at=NULL WHERE id=$1',[manualId]);assert.deepEqual(await listPublicProjectCompanies(fresh.id),[]);
+ await c.query('UPDATE partner_companies SET published_at=now() WHERE id=$1',[manualId]);
+ if(process.argv.includes('--seed-ui')){const {hashPassword}=await import('better-auth/crypto');const password=randomBytes(20).toString('base64url');await c.query('INSERT INTO account(id,account_id,provider_id,user_id,password) VALUES($1,$2::uuid::text,\'credential\',$2::uuid,$3)',[randomUUID(),seller,await hashPassword(password)]);const row=(await c.query('SELECT public_slug FROM partner_companies WHERE id=$1',[manualId])).rows[0];const projectRow=(await c.query('SELECT public_slug FROM projects WHERE id=$1',[fresh.id])).rows[0];await mkdir('tmp/company-participants-ui',{recursive:true});await writeFile('tmp/company-participants-ui/session.json',JSON.stringify({email:sellerEmail,password,projectId:fresh.id,projectSlug:projectRow.public_slug,companyId:manualId,companySlug:row.public_slug,query:token,name:manual.name}),{mode:0o600});}
  console.log('PASS published-only accentless search, canonical company identity, hidden/missing ID rejection, protected snapshot links, buyer/owner/admin access, stranger and suspended exclusion, draft isolation, retained hidden association.');
 }finally{await c.query('ROLLBACK').catch(()=>{});await c.end();await pool.end();}

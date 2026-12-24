@@ -1,13 +1,94 @@
 import 'server-only';
+import {createHash,randomUUID} from 'node:crypto';
 import {and,asc,desc,eq,inArray,isNotNull,or,sql} from 'drizzle-orm';
 import {db} from '../db/client';
-import {partnerCompanies as companies,projectPrivateData,projects,projectVersions,purchaseOrders,users,userRoles} from '../db/schema';
+import {partnerCompanies as companies,projectPrivateData,projects,projectVersions,purchaseOrders,users,userRoles,sellerProfiles} from '../db/schema';
 import {AccessError,type Actor} from '../lib/auth/permissions';
 import {readProjectParticipants,type ProjectParticipant} from '../lib/projects/participants';
 import {projectReviewerRoles} from '../lib/projects/workflow';
 import type {CompanyChoice} from '../lib/projects/company-choice';
 import {purchasedProjectPath} from '../lib/projects/purchased-path';
 import type {SellerTx} from './seller-context';
+import {provinceOptions} from '../lib/projects/locations';
+import {companyPublicPath,projectPath} from '../lib/site/public-paths';
+import {publishedConditions} from './public-projects';
+
+function companyNameKey(name:string) {
+  return name.normalize('NFC').toLocaleLowerCase('vi-VN').trim().replace(/\s+/g,' ');
+}
+
+// Called only while saving an editable draft. Publication happens with moderation.
+export async function linkManualParticipantCompanies(tx:SellerTx,rows:ProjectParticipant[],actorId:string) {
+  const manual = rows.filter(row => row.publicListing && !row.companyId);
+  const identities = manual.map(row => {
+    if (!provinceOptions.includes(row.companyProvince ?? '')) {
+      throw new AccessError(400,'Chọn tỉnh/thành của doanh nghiệp mới để thêm vào danh bạ.');
+    }
+    return 'project-company:' + createHash('sha256').update(companyNameKey(row.name)+'|'+row.companyProvince).digest('hex');
+  });
+  for (const key of [...new Set(identities)].sort()) {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${key},0))`);
+  }
+  const linked:ProjectParticipant[] = [];
+  for (const row of rows) {
+    if (!row.publicListing || row.companyId) { linked.push(row); continue; }
+    const identityKey = 'project-company:' + createHash('sha256').update(companyNameKey(row.name)+'|'+row.companyProvince).digest('hex');
+    const matches = await tx.select({id:companies.id,name:companies.name}).from(companies).where(and(
+      eq(companies.province,row.companyProvince!),
+      sql`regexp_replace(lower(normalize(btrim(${companies.name}),NFC)),${'\\s+'},' ','g') = ${companyNameKey(row.name)}`,
+      or(isNotNull(companies.publishedAt),eq(companies.identityKey,identityKey)),
+    )).limit(2);
+    if (matches.length > 1) throw new AccessError(409,'Có nhiều hồ sơ cùng tên. Hãy chọn đúng doanh nghiệp từ danh bạ.');
+    if (matches.length) { linked.push({...row,companyId:matches[0].id,name:matches[0].name}); continue; }
+    const id = randomUUID();
+    const slug = row.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,130) || 'doanh-nghiep';
+    await tx.insert(companies).values({id,identityKey,name:row.name,province:row.companyProvince!,
+      trade:'Đơn vị tham gia dự án xây dựng',publicSlug:slug+'-'+id,
+      sourceUrl:'https://ketnoixaydung.vn',importedBy:actorId,
+      profile:{projectAwaitingApproval:'1'},
+    });
+    linked.push({...row,companyId:id});
+  }
+  return linked;
+}
+
+export async function publishParticipantCompanies(tx:SellerTx,versionId:string) {
+  const [data] = await tx.select({value:projectPrivateData.privateData}).from(projectPrivateData)
+    .where(eq(projectPrivateData.projectVersionId,versionId));
+  const ids = readProjectParticipants(data?.value.participants).filter(row=>row.publicListing && row.companyId).map(row=>row.companyId!);
+  if (!ids.length) return;
+  await tx.update(companies).set({publishedAt:new Date(),profile:sql`${companies.profile} - 'projectAwaitingApproval'`})
+    .where(and(inArray(companies.id,ids),sql`${companies.identityKey} LIKE 'project-company:%'`,
+      sql`${companies.profile}->>'projectAwaitingApproval' = '1'`));
+}
+
+export async function listPublicProjectCompanies(projectId:string) {
+  return db.selectDistinct({id:companies.id,name:companies.name,publicSlug:companies.publicSlug,
+    role:sql<string>`participant.value->>'role'`}).from(projects)
+    .innerJoin(projectVersions,eq(projectVersions.projectId,projects.id))
+    .innerJoin(users,eq(users.id,projects.sellerId))
+    .innerJoin(sellerProfiles,eq(sellerProfiles.userId,projects.sellerId))
+    .innerJoin(projectPrivateData,eq(projectPrivateData.projectVersionId,projectVersions.id))
+    .innerJoin(sql`jsonb_array_elements(CASE WHEN jsonb_typeof(${projectPrivateData.privateData}->'participants')='array' THEN ${projectPrivateData.privateData}->'participants' ELSE '[]'::jsonb END) AS participant(value)`,sql`true`)
+    .innerJoin(companies,sql`${companies.id}::text = participant.value->>'companyId'`)
+    .where(and(publishedConditions(),eq(projectVersions.submissionStatus,'published'),eq(projects.id,projectId),isNotNull(companies.publishedAt),sql`participant.value->'publicListing' = 'true'::jsonb`))
+    .orderBy(asc(companies.name),asc(companies.id)).limit(8)
+    .then(rows=>rows.map(row=>({...row,href:companyPublicPath(row.id,row.publicSlug)})));
+}
+
+export async function listPublicCompanyProjects(companyId:string) {
+  return db.selectDistinct({id:projects.id,publicSlug:projects.publicSlug,title:projectVersions.title,
+    role:sql<string>`participant.value->>'role'`,publishedAt:projects.publishedAt}).from(projects)
+    .innerJoin(projectVersions,eq(projectVersions.projectId,projects.id))
+    .innerJoin(users,eq(users.id,projects.sellerId))
+    .innerJoin(sellerProfiles,eq(sellerProfiles.userId,projects.sellerId))
+    .innerJoin(projectPrivateData,eq(projectPrivateData.projectVersionId,projectVersions.id))
+    .innerJoin(sql`jsonb_array_elements(CASE WHEN jsonb_typeof(${projectPrivateData.privateData}->'participants')='array' THEN ${projectPrivateData.privateData}->'participants' ELSE '[]'::jsonb END) AS participant(value)`,sql`true`)
+    .innerJoin(companies,sql`${companies.id}::text = participant.value->>'companyId'`)
+    .where(and(publishedConditions(),eq(projectVersions.submissionStatus,'published'),eq(companies.id,companyId),isNotNull(companies.publishedAt),sql`participant.value->'publicListing' = 'true'::jsonb`))
+    .orderBy(desc(projects.publishedAt),asc(projects.id)).limit(24)
+    .then(rows=>rows.map(row=>({...row,href:projectPath(row)})));
+}
 
 export async function searchProjectCompanies(keyword:string):Promise<CompanyChoice[]> {
   const q=keyword.trim();

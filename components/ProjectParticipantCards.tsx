@@ -12,6 +12,7 @@ export default function ProjectParticipantCards({ participants, showContactActio
     <div className="project-participant-grid">
       {participants.map((row, index) => <article className="project-participant-card" key={index}>
         <header><span>{participantRoles[row.role]}</span><h4>{row.name}</h4><small className="pp-declaration">Do người đăng khai báo · Chưa xác minh sự tham gia</small></header>
+        {row.publicListing&&<p className="pp-hint">Tên và vai trò được công khai khi dự án được duyệt, có liên kết với danh bạ doanh nghiệp.</p>}
         <dl>
           {row.scope && <div><dt>Hạng mục</dt><dd>{row.scope}</dd></div>}
           {row.stage && <div><dt>Giai đoạn</dt><dd>{row.stage}</dd></div>}

@@ -13,6 +13,7 @@ import type {projectQuery} from '../lib/projects/query';
 import {notifyProjectWatch} from './project-watch';
 import { findProjectOverlap } from './project-overlap';
 import {projectProgress} from '../db/schema';
+import {publishParticipantCompanies} from './project-companies';
 
 export async function listModerationProjects(actor: Actor, status = 'pending_review', page = 1, q = '', sort = 'oldest',filters?:ReturnType<typeof projectQuery>) {
   requireRoles(actor, projectReviewerRoles);
@@ -72,6 +73,9 @@ export async function moderateProject(actor: Actor, id: string, value: unknown) 
       if (!['published', 'paused'].includes(project.status)) changes.status = state;
     } else changes.status = request.action === 'suspend' ? 'paused' : 'published';
     const [updated] = await tx.update(projects).set(changes).where(eq(projects.id, id)).returning();
+    if (updated.status === 'published' && ['approve','restore'].includes(request.action)) {
+      await publishParticipantCompanies(tx,version.id);
+    }
     await tx.insert(moderationReviews).values({ projectId: id, projectVersionId: version.id, reviewerId: actor.id, decision,
       reason: request.reason, automatedChecks: { passed: true, versionId: version.id } });
     await projectEvent(tx, actor.id, updated, `project.review.${request.action}`, version.id, { overlapWarning }, request.action === 'approve');

@@ -1,5 +1,5 @@
 import 'server-only';
-import {validateParticipantCompanies} from './project-companies';
+import {validateParticipantCompanies,linkManualParticipantCompanies} from './project-companies';
 import { createHash } from 'node:crypto';
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { db } from '../db/client';
@@ -28,9 +28,10 @@ function publicFields(input: ProjectInput) {
   const { privateData: _private, rightsConfirmed: _confirmed, rightsDeclaration: _declaration, ...fields } = input;
   return fields;
 }
-async function savePrivate(tx: Parameters<Parameters<typeof db.transaction>[0]>[0], versionId: string, input: ProjectInput, priorConfirmation?: Date | null) {
+async function savePrivate(tx: Parameters<Parameters<typeof db.transaction>[0]>[0], versionId: string, input: ProjectInput, actorId:string, priorConfirmation?: Date | null) {
   const [previous]=await tx.select({data:projectPrivateData.privateData}).from(projectPrivateData).where(eq(projectPrivateData.projectVersionId,versionId));
   if(Array.isArray(input.privateData.participants))input.privateData.participants=await validateParticipantCompanies(tx,input.privateData.participants,readProjectParticipants(previous?.data.participants));
+  if(Array.isArray(input.privateData.participants))input.privateData.participants=await linkManualParticipantCompanies(tx,input.privateData.participants,actorId);
   const confirmedAt = priorConfirmation ?? (input.rightsConfirmed ? new Date() : null);
   await tx.insert(projectPrivateData).values({ projectVersionId: versionId, privateData: input.privateData,
     dataRightsConfirmedAt: confirmedAt, dataRightsDeclaration: input.rightsDeclaration })
@@ -56,7 +57,7 @@ export async function createProject(actor: Actor, value: unknown) {
     const slug = `${input.title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 75) || 'du-an'}-${id}`;
     const [project] = await tx.insert(projects).values({ id, sellerId: actor.id, slug, ...publicFields(input), workingVersion: 1 }).returning();
     const [version] = await tx.insert(projectVersions).values({ projectId: id, versionNo: 1, submissionStatus: 'draft', submittedBy: actor.id, ...publicFields(input) }).returning();
-    await savePrivate(tx, version.id, input);
+    await savePrivate(tx, version.id, input,actor.id);
     await projectEvent(tx, actor.id, project, 'project.created', version.id, { commandHash: hash });
     return { id: project.id, revision: project.revision };
   });
@@ -147,7 +148,7 @@ export async function updateDraft(actor: Actor, id: string, value: unknown) {
       const participants = readProjectParticipants(prior?.privateData.participants);
       if (participants.length) input.privateData.participants = participants;
     }
-    await savePrivate(tx, version.id, input, confirmedAt);
+    await savePrivate(tx, version.id, input,actor.id, confirmedAt);
     const [updated] = await tx.update(projects).set({ revision: project.revision + 1, updatedAt: new Date() }).where(eq(projects.id, id)).returning();
     await projectEvent(tx, actor.id, updated, 'project.draft_saved', version.id);
     return { id, revision: updated.revision };
