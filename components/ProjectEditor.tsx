@@ -1,4 +1,5 @@
 'use client';
+import NumberInput from './NumberInput';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useRouter} from 'next/navigation';
 import type {ProjectDetail} from '../lib/projects/types';
@@ -17,7 +18,7 @@ import ProjectPriceSuggestion from './ProjectPriceSuggestion';
 import {constructionOptions,fillEmptyProjectFields,provinceOptions,quickPrices,quickProjectTemplate,suggestedProjectPrice,rightsOptions,stageOptions,templateIssues} from '../lib/projects/quick-create';
 import ProjectWardPicker from './ProjectWardPicker';
 import { provinceLabel } from '../lib/projects/locations';
-import { emptyProjectFacts, formatInvestmentInput, parseInvestmentInput, projectFactFields, publicProjectDataKeys } from '../lib/projects/facts';
+import { emptyProjectFacts, projectFactFields, publicProjectDataKeys } from '../lib/projects/facts';
 // Snapshot of the 2025 register from https://provinces.open-api.vn/api/v2/?depth=2.
 import vietnamWards from '../lib/projects/vietnam-wards.json';
 const wardsByProvince: Readonly<Record<string, readonly string[]>> = vietnamWards;
@@ -81,24 +82,20 @@ export default function ProjectEditor({id,mode='edit',versionId,initialStep=1}:{
   </label>;
   if (key === 'districtName') return <ProjectWardPicker key={provinceCode} province={currentProvince} label={label}
    value={fields.districtName} options={wardOptions} onChange={districtName=>updateFields({districtName})}/>;
-  return <label key={key}>{label}{rows?<textarea value={fields[key]} rows={rows} maxLength={key==='publicSummary'?5000:key==='technicalSummary'?3000:key==='scopeSummary'?240:1000} onChange={event=>{setFields({...fields,[key]:event.target.value});setDirty(true);}}/>:<input list={choices[key]?`project-options-${key}`:undefined} value={fields[key]} required={key==='title'} inputMode={key==='pricePoints'?'numeric':key.startsWith('size')?'decimal':undefined} maxLength={key==='title'?300:key==='pricePoints'?19:key==='projectStage'?80:120} onChange={event=>{setFields({...fields,[key]:event.target.value});setDirty(true);}}/>}{choices[key]&&<datalist id={`project-options-${key}`}>{choices[key]?.map(value=><option key={value} value={value}/>)}</datalist>}</label>;
+  return <label key={key}>{label}{rows?<textarea value={fields[key]} rows={rows} maxLength={key==='publicSummary'?5000:key==='technicalSummary'?3000:key==='scopeSummary'?240:1000} onChange={event=>{setFields({...fields,[key]:event.target.value});setDirty(true);}}/>:(key==='pricePoints'||key.startsWith('size'))?<NumberInput value={fields[key]} decimals={key==='pricePoints'?0:2} maxDigits={key==='pricePoints'?19:12} onValueChange={value=>updateFields({[key]:value})}/>:<input list={choices[key]?`project-options-${key}`:undefined} value={fields[key]} required={key==='title'} maxLength={key==='title'?300:key==='projectStage'?80:120} onChange={event=>{setFields({...fields,[key]:event.target.value});setDirty(true);}}/>}{choices[key]&&<datalist id={`project-options-${key}`}>{choices[key]?.map(value=><option key={value} value={value}/>)}</datalist>}</label>;
  }
  function factField(key: keyof typeof projectFactFields, label?: string) {
   const definition = projectFactFields[key];
   if (key === 'investmentAmount') return <label key={key}>{label ?? definition.label}
-   <input value={formatInvestmentInput(fields[key])} inputMode="decimal" placeholder="VD: 16.000.000" onChange={event=>{
-    const value=parseInvestmentInput(event.target.value);
-    if(value!==null)updateFields({investmentAmount:value});
-   }}/>
-   <small>Dấu chấm phân cách hàng nghìn. Dùng dấu phẩy nếu có phần thập phân.</small>
+   <NumberInput value={fields[key]} decimals={2} placeholder="VD: 16,000,000" onValueChange={value=>updateFields({investmentAmount:value})}/>
+   <small>Dấu phẩy phân cách hàng nghìn. Dùng dấu chấm nếu có phần thập phân.</small>
   </label>;
   return <label key={key}>{label ?? definition.label}
    {'options' in definition ? <select value={fields[key]} onChange={event=>updateFields({[key]:event.target.value})}>
     <option value="">Chưa có thông tin</option>
     {Object.entries(definition.options).map(([value,label])=><option key={value} value={value}>{label}</option>)}
-   </select> : <input value={fields[key]} maxLength={definition.max}
+   </select> : (key==='landAreaSqm'||key==='floorAreaSqm') ? <NumberInput value={fields[key]} decimals={2} maxDigits={12} onValueChange={value=>updateFields({[key]:value})}/> : <input value={fields[key]} maxLength={definition.max}
     type={key==='factsCheckedOn'?'date':'text'}
-    inputMode={key==='landAreaSqm'||key==='floorAreaSqm'?'decimal':undefined}
     placeholder={key==='expectedStart'?'VD: Quý I/2027 hoặc sau khi bàn giao mặt bằng':key==='scaleSummary'?'VD: 3 tầng, công suất 80.000 sản phẩm/năm':undefined}
     onChange={event=>updateFields({[key]:event.target.value})}/>}
   </label>;

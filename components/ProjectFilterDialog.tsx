@@ -1,4 +1,5 @@
 'use client';
+import NumberInput from './NumberInput';
 
 import {useState,type RefObject} from 'react';
 import Icon from './MarketplaceIcon';
@@ -68,8 +69,8 @@ export default function ProjectFilterDialog({dialogRef,queryString,onApply,onClo
               onClick={()=>update({minPrice:min,maxPrice:max})}>{label}</button>)}
           </div>
           <div className="p2-filter-fields">
-            <label>Giá từ<input inputMode="numeric" maxLength={19} placeholder="Không giới hạn" value={filters.minPrice} onChange={event=>update({minPrice:event.target.value})}/></label>
-            <label>Giá đến<input inputMode="numeric" maxLength={19} placeholder="Không giới hạn" value={filters.maxPrice} onChange={event=>update({maxPrice:event.target.value})}/></label>
+            <label>Giá từ<NumberInput maxDigits={19} placeholder="Không giới hạn" value={filters.minPrice} onValueChange={value=>update({minPrice:value})}/></label>
+            <label>Giá đến<NumberInput maxDigits={19} placeholder="Không giới hạn" value={filters.maxPrice} onValueChange={value=>update({maxPrice:value})}/></label>
           </div>
         </fieldset>
         <label className="p2-filter-sort">Sắp xếp<select value={filters.sort} onChange={event=>update({sort:event.target.value})}>

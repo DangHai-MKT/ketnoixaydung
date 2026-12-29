@@ -1,4 +1,5 @@
 'use client';
+import NumberInput from './NumberInput';
 import {useActionState,useState} from 'react';
 import {saveJobAction,changeJobAction,reportJobAction} from '../lib/recruitment/actions';
 import {jobTrades,jobTradeGroups,jobTypes,type JobInput} from '../lib/recruitment/model';
@@ -25,7 +26,7 @@ const templates:Partial<Record<keyof typeof jobTrades,{title:string;description:
 export function RecruitmentForm({id,revision=0,companies,initial={}}:{id:string;revision?:number;companies:{id:string;name:string}[];initial?:Initial&{companyId?:string}}){
  const [error,action,pending]=useActionState(saveJobAction,'');const [values,setValues]=useState(initial);const [company,setCompany]=useState(initial.companyId??companies[0]?.id??'');
  const set=(key:keyof JobInput,value:string)=>setValues(v=>({...v,[key]:value}));
- const input=(key:keyof JobInput,label:string,options:{type?:string;required?:boolean;maxLength?:number;min?:number;max?:number;placeholder?:string}={})=><label>{label}<input name={key} value={String(values[key]??'')} onChange={e=>set(key,e.target.value)} {...options}/></label>;
+ const input=(key:keyof JobInput,label:string,options:{type?:string;required?:boolean;maxLength?:number;min?:number;max?:number;placeholder?:string}={})=><label>{label}{options.type==='number'?<NumberInput name={key} value={String(values[key]??'')} onValueChange={value=>set(key,value)} required={options.required} min={options.min} max={options.max} placeholder={options.placeholder}/>:<input name={key} value={String(values[key]??'')} onChange={e=>set(key,e.target.value)} {...options}/>}</label>;
  const area=(key:'description'|'requirements'|'benefits',label:string,maxLength:number)=><label>{label}<textarea name={key} required rows={4} maxLength={maxLength} value={values[key]??''} onChange={e=>set(key,e.target.value)}/></label>;
  return <form action={action} className="hiring-form"><input type="hidden" name="id" value={id}/><input type="hidden" name="revision" value={revision}/>
  <section className="hiring-card"><div className="hiring-section-title"><span>1</span><div><h2>Bạn đang cần tuyển ai?</h2><p>Chọn một mẫu để điền nhanh, sau đó sửa theo công việc thực tế.</p></div></div>
@@ -36,7 +37,7 @@ export function RecruitmentForm({id,revision=0,companies,initial={}}:{id:string;
  </section><section className="hiring-card"><div className="hiring-section-title"><span>2</span><div><h2>Nơi làm việc & mức lương</h2><p>Thông tin rõ ràng giúp ứng viên quyết định nhanh hơn.</p></div></div>
  <div className="hiring-field-grid"><label>Tỉnh/thành *<select name="province" required value={values.province??''} onChange={e=>set('province',e.target.value)}><option value="">Chọn tỉnh/thành</option>{provinceOptions.map(v=><option key={v}>{v}</option>)}</select></label><label>Hình thức làm việc *<select name="employmentType" value={values.employmentType??'FULL_TIME'} onChange={e=>set('employmentType',e.target.value)}>{Object.entries(jobTypes).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label></div>
  {input('address','Địa chỉ / nhà máy / công trình làm việc *',{required:true,maxLength:350,placeholder:'Tên nhà máy, khu công nghiệp, đường, phường/xã…'})}
- <p className="hiring-hint">Nhập lương theo tháng bằng đồng. Để trống cả hai ô nếu lương thỏa thuận.</p><div className="hiring-field-grid">{input('salaryMin','Lương từ (đồng/tháng)',{type:'number',min:1,max:1000000000,placeholder:'Ví dụ: 12000000'})}{input('salaryMax','Đến (đồng/tháng)',{type:'number',min:1,max:1000000000,placeholder:'Ví dụ: 18000000'})}</div>
+ <p className="hiring-hint">Nhập lương theo tháng bằng đồng. Để trống cả hai ô nếu lương thỏa thuận.</p><div className="hiring-field-grid">{input('salaryMin','Lương từ (đồng/tháng)',{type:'number',min:1,max:1000000000,placeholder:'Ví dụ: 12,000,000'})}{input('salaryMax','Đến (đồng/tháng)',{type:'number',min:1,max:1000000000,placeholder:'Ví dụ: 18,000,000'})}</div>
  {input('deadline','Hạn nhận ứng tuyển *',{type:'date',required:true})}</section>
  <section className="hiring-card"><div className="hiring-section-title"><span>3</span><div><h2>Công việc & cách ứng tuyển</h2><p>Viết ngắn gọn, mỗi ý một dòng. Thông tin liên hệ sẽ được công khai cùng tin.</p></div></div>
  {area('description','Công việc cần làm *',6000)}{area('requirements','Yêu cầu ứng viên *',4000)}{area('benefits','Quyền lợi & hỗ trợ *',4000)}

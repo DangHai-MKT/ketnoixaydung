@@ -34,7 +34,7 @@
 - Ban đầu chỉ hiện các trường cần để hoàn thành bước hiện tại. Đặt thông tin bổ sung trong mục mở rộng có tên dễ hiểu.
 - Giữ nhãn trường luôn nhìn thấy. Đánh dấu trường bắt buộc và giải thích yêu cầu ngay tại nơi nhập.
 - Ưu tiên lựa chọn có sẵn, tìm kiếm trong danh sách dài, ví dụ nhập thực tế và giá trị mặc định hợp lý.
-- Định dạng số tiền có dấu phân cách. Chọn bàn phím điện thoại, email hoặc số phù hợp. Giữ số 0 đầu của số tài khoản và mã số thuế.
+- Ô nhập số lượng, POINT và tiền tự thêm dấu phẩy phân cách hàng nghìn khi gõ (ví dụ `1,000,000`); dùng dấu chấm cho phần thập phân và lưu giá trị số gốc không có dấu phân cách. Chọn bàn phím điện thoại, email hoặc số phù hợp. Giữ số 0 đầu của số tài khoản và mã số thuế.
 - Hạn chế nhập lại dữ liệu đã được xác nhận. Giữ bản nháp và nội dung đang soạn khi điều hướng hoặc thu nhỏ chat.
 - Với tải tệp, cho biết loại tệp, dung lượng, ai được xem và kết quả tải. Nếu tệp không bắt buộc, cung cấp cách bỏ qua rõ ràng.
 - Hiển thị trạng thái đang tải, đang gửi, thành công, dữ liệu trống và lỗi bằng thông điệp giúp khách biết phải làm gì.
