@@ -1,7 +1,11 @@
 import {AccessError} from '../auth/permissions';
 import {provinceOptions} from '../projects/locations';
 
-export const jobTrades = {engineer:'Kỹ sư xây dựng',supervisor:'Giám sát công trình',manager:'Chỉ huy trưởng',design:'Thiết kế & dự toán',mep:'Cơ điện công trình',worker:'Thợ xây dựng',labor:'Lao động phổ thông',other:'Vị trí khác'} as const;
+export const factoryJobTrades = {factory_worker:'Công nhân sản xuất tại nhà máy',machine_operator:'Vận hành máy & dây chuyền',mechanical:'Cơ khí, hàn & gia công kết cấu',factory_engineer:'Kỹ thuật sản xuất & công nghệ',maintenance:'Bảo trì máy & điện công nghiệp',quality:'Kiểm tra chất lượng (QA/QC, KCS)',warehouse:'Kho, vật tư & vận chuyển',factory_management:'Quản lý nhà máy & tổ trưởng sản xuất'} as const;
+export const officeJobTrades = {sales:'Kinh doanh & phát triển khách hàng',marketing:'Marketing, truyền thông & nội dung',accounting:'Kế toán & tài chính',human_resources:'Nhân sự & tuyển dụng',office_admin:'Hành chính & văn phòng',procurement:'Thu mua & cung ứng',legal:'Pháp chế & hợp đồng',it:'Công nghệ thông tin'} as const;
+const constructionJobTrades={engineer:'Kỹ sư xây dựng',supervisor:'Giám sát công trình',manager:'Chỉ huy trưởng',design:'Thiết kế & dự toán',mep:'Cơ điện công trình',worker:'Thợ xây dựng',labor:'Lao động phổ thông'} as const;
+export const jobTrades = {...constructionJobTrades,...factoryJobTrades,...officeJobTrades,other:'Vị trí khác'} as const;
+export const jobTradeGroups=[{label:'Công trình & kỹ thuật',trades:constructionJobTrades},{label:'Nhà máy & xưởng sản xuất',trades:factoryJobTrades},{label:'Kinh doanh & văn phòng',trades:officeJobTrades},{label:'Công việc khác',trades:{other:'Vị trí khác'}}] as const;
 export const jobTypes = {FULL_TIME:'Toàn thời gian',PART_TIME:'Bán thời gian',CONTRACTOR:'Theo công trình',INTERN:'Thực tập'} as const;
 export const jobStaff = ['content_moderator','super_admin'] as const;
 export const jobStates = {pending:'Chờ duyệt',published:'Đang tuyển',rejected:'Cần bổ sung',closed:'Đã dừng tuyển'} as const;

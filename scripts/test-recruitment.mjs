@@ -41,6 +41,28 @@ try{
  await api.saveJob(owner,form(6));await api.changeJob(admin,id,7,'approve');await api.changeJob(owner,id,8,'close');await check('Filled job stops applications',async()=>assert.equal(await api.getPublicJob(slug),null));
  await api.saveJob(owner,form(9));await api.changeJob(admin,id,10,'approve');await connection.query("UPDATE users SET status='suspended' WHERE id=$1",[owner.id]);await check('Suspended company owner loses posting and public visibility',async()=>{assert.equal(await api.getPublicJob(slug),null);await denied(()=>api.saveJob(owner,form(11)),403);});await connection.query("UPDATE users SET status='active' WHERE id=$1",[owner.id]);
  if(keep){const {hashPassword}=await import('better-auth/crypto');const password=randomBytes(18).toString('base64url');for(const person of [owner,admin])await connection.query("INSERT INTO account(id,account_id,provider_id,user_id,password) VALUES($1,$2::text,'credential',$2::uuid,$3)",[randomUUID(),person.id,await hashPassword(password)]);mkdirSync('tmp/recruitment',{recursive:true});writeFileSync('tmp/recruitment/preview.json',JSON.stringify({owner,admin,password,companyId,id,slug,ids,companies},null,2));}
+ const {factoryJobTrades}=await import('../lib/recruitment/model.ts');
+ await check('Every factory occupation can be saved, approved and filtered in PostgreSQL',async()=>{
+  for(const trade of Object.keys(factoryJobTrades)){
+   const factoryId=randomUUID();jobIds.push(factoryId);
+   await api.saveJob(owner,form(0,{id:factoryId,trade,title:factoryJobTrades[trade]}));
+   await api.changeJob(admin,factoryId,1,'approve');
+   const row=await api.manageJob(owner,factoryId);
+   assert.equal((await api.getPublicJob(row.job.slug)).job.trade,trade);
+   assert.ok((await api.listPublicJobs({trade},companyId)).rows.some(j=>j.id===factoryId));
+  }
+ });
+ const {officeJobTrades}=await import('../lib/recruitment/model.ts');
+ await check('Office occupations can update existing jobs, pass review and appear in search',async()=>{
+  for(const [index,trade] of Object.keys(officeJobTrades).entries()){
+   const officeId=jobIds[index+1];
+   await api.saveJob(owner,form(2,{id:officeId,trade,title:officeJobTrades[trade]}));
+   await api.changeJob(admin,officeId,3,'approve');
+   const row=await api.manageJob(owner,officeId);
+   assert.equal((await api.getPublicJob(row.job.slug)).job.trade,trade);
+   assert.ok((await api.listPublicJobs({trade},companyId)).rows.some(j=>j.id===officeId));
+  }
+ });
  console.log(`${count} recruitment integration checks passed.`);
 }finally{
  if(!keep&&ids.length){await connection.query("DELETE FROM notifications WHERE user_id=ANY($1::uuid[]) OR (type LIKE 'recruitment.%' AND data->>'href'=ANY($2::text[]))",[ids,jobIds.flatMap(id=>['/admin/recruitment/'+id,'/account/recruitment/'+id])]);await connection.query('DELETE FROM audit_logs WHERE actor_id=ANY($1::uuid[])',[ids]);await connection.query('DELETE FROM recruitment_jobs WHERE id=ANY($1::uuid[])',[jobIds]);await connection.query('DELETE FROM company_owners WHERE company_id=ANY($1::uuid[])',[companies]);await connection.query('DELETE FROM company_claims WHERE company_id=ANY($1::uuid[])',[companies]);await connection.query('DELETE FROM partner_companies WHERE id=ANY($1::uuid[])',[companies]);await connection.query('DELETE FROM user_roles WHERE user_id=ANY($1::uuid[])',[ids]);await connection.query('DELETE FROM users WHERE id=ANY($1::uuid[])',[ids]);}
