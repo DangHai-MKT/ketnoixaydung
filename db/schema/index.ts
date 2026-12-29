@@ -860,6 +860,16 @@ export const partnerCompanies = pgTable('partner_companies', {
   createdAt: now(),
 },t=>[uniqueIndex('partner_companies_public_slug_uq').on(t.publicSlug)]);
 
+export const recruitmentJobs=pgTable('recruitment_jobs',{
+  id:uuid('id').primaryKey(),companyId:uuid('company_id').notNull().references(()=>partnerCompanies.id),ownerId:uuid('owner_id').notNull().references(()=>users.id),
+  slug:varchar('slug',{length:180}).notNull().unique(),title:varchar('title',{length:140}).notNull(),trade:varchar('trade',{length:30}).notNull(),
+  province:text('province').notNull(),address:text('address').notNull(),quantity:integer('quantity').notNull(),employmentType:text('employment_type').notNull(),
+  salaryMin:integer('salary_min'),salaryMax:integer('salary_max'),description:text('description').notNull(),requirements:text('requirements').notNull(),benefits:text('benefits').notNull(),
+  contactName:text('contact_name').notNull(),phone:text('phone').notNull(),email:text('email').notNull().default(''),zalo:text('zalo').notNull().default(''),
+  status:text('status').notNull().default('pending'),revision:integer('revision').notNull().default(1),reason:text('reason'),reviewerId:uuid('reviewer_id').references(()=>users.id),
+  reviewedAt:timestamp('reviewed_at',{withTimezone:true}),publishedAt:timestamp('published_at',{withTimezone:true}),expiresAt:timestamp('expires_at',{withTimezone:true}).notNull(),createdAt:now(),updatedAt:updatedNow(),
+},t=>[index('recruitment_jobs_public_idx').on(t.status,t.expiresAt,t.publishedAt,t.id),index('recruitment_jobs_owner_idx').on(t.ownerId,t.createdAt),index('recruitment_jobs_company_idx').on(t.companyId,t.status,t.expiresAt)]);
+
 export const companyShortlist=pgTable('company_shortlist',{
   userId:uuid('user_id').notNull().references(()=>users.id,{onDelete:'cascade'}),
   companyId:uuid('company_id').notNull().references(()=>partnerCompanies.id,{onDelete:'cascade'}),createdAt:now(),

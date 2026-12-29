@@ -18,6 +18,7 @@ export function dashboardNavigation(mode: DashboardMode, roles: readonly Role[],
     const finance = roles.some(role => role === 'finance_operator' || role === 'super_admin');
     const support = roles.some(role => role === 'support_operator' || role === 'super_admin');
     return [{ label: 'Tổng quan', href: '/admin', icon: 'dashboard' },
+      ...(moderator ? [{label:'Duyệt tin tuyển dụng',href:'/admin/recruitment',icon:'users'}] : []),
       ...(support ? [{ label: 'Tìm đối tác', href: '/admin/partner-requests', icon: 'users' }] : []),
       ...(support ? [{ label: 'Xác minh doanh nghiệp', href: '/admin/company-workspace', icon: 'shield' }] : []),
       ...(moderator ? [{ label: 'Quản lý dự án', href: '/admin/projects', icon: 'file', children: [
@@ -57,6 +58,7 @@ export function dashboardNavigation(mode: DashboardMode, roles: readonly Role[],
     ] },
     { label: 'Báo cáo đơn mua', href: '/account/disputes', icon: 'shield' },
     { label: 'Doanh nghiệp & nhu cầu', href: '/account/companies', icon: 'commercial' },
+    { label: 'Tin tuyển dụng của tôi', href: '/account/recruitment', icon: 'users' },
     { label: 'Doanh nghiệp đã lưu', href: '/account/companies/saved', icon: 'users' },
     { label: 'Hoàn POINT cho đơn mua', href: '/account/refunds', icon: 'wallet' },
     { label: 'Điểm của tôi', href: '/account/wallet', icon: 'wallet', children: [

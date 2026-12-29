@@ -17,6 +17,8 @@ import {publicCompanyExtras} from '../../../../services/company-profile';
 import {CompanyDetailTools} from '../../../../components/CompanySelection';
 import {companyGroupLabel} from '../../../../lib/site/company-groups';
 import CompanyTopicLinks from '../../../../components/CompanyTopicLinks';
+import {listPublicJobs} from '../../../../services/recruitment';
+import {JobCard} from '../../../../components/Recruitment';
 
 export const dynamic='force-dynamic';
 type Props={params:Promise<{slug:string}>;searchParams:Promise<{q?:string;province?:string;ward?:string;page?:string;sort?:string;size?:string;specialty?:string;minYear?:string;maxYear?:string}>};
@@ -105,10 +107,17 @@ export default async function Page({params,searchParams}:Props) {
       <p className="company-section-number">DỰ ÁN LIÊN QUAN</p><h2>Các dự án bạn được quyền xem</h2><p>Chỉ hiển thị dự án thuộc quyền truy cập của bạn. Sự tham gia của doanh nghiệp do người đăng khai báo.</p>
       <ul>{accessibleProjects.map(project=><li key={project.id+'-'+project.versionNo}><div><span className="company-access-badge">Phiên bản {project.versionNo} · Do người đăng khai báo</span><h3><Link href={project.href}>{project.title}</Link></h3><p>{project.participants.map(item=>participantRoles[item.role]+(item.scope?' · '+item.scope:'')).join('; ')}</p></div><Link className="button button-secondary" href={project.href}>Xem dự án →</Link></li>)}</ul>
     </section>}
+    <CompanyRecruitment id={company.id} name={company.name}/>
     <CompanyTopicLinks province={province} limit={4}/>
     <DiscoveryLinks title="Tham khảo thêm doanh nghiệp" intro="Đối chiếu chuyên môn và địa bàn trong các hồ sơ công khai trước khi liên hệ." links={related} currentPath={path}/>
     <DiscoveryLinks title="Khám phá cơ hội dự án" intro="Các tin công khai được gợi ý theo địa bàn và lĩnh vực. Đây không phải danh sách công trình do doanh nghiệp này thực hiện." links={opportunities}/>
     <DiscoveryLinks title="Tìm theo chuyên môn" intro="Tiếp tục tìm đơn vị phù hợp với từng hạng mục công việc." links={topics} compact/>
     <DiscoveryLinks links={onward} compact/>
   </main>;
+}
+
+async function CompanyRecruitment({id,name}:{id:string;name:string}){
+  const jobs=await listPublicJobs({},id,4);
+  if(!jobs.rows.length)return null;
+  return <section className="hiring hiring-section-link" aria-labelledby="company-recruitment"><div className="hiring-result-head"><div><h2 id="company-recruitment">Đang tuyển dụng</h2><p>Công việc đang nhận ứng tuyển tại {name}</p></div><Link href="/tuyen-dung">Tìm thêm việc làm →</Link></div><div className="hiring-grid">{jobs.rows.map(job=><JobCard key={job.id} job={job}/>)}</div></section>;
 }

@@ -58,6 +58,8 @@ export default async function nextConfig(phase) {
     await runCompanyWorkspaceMigration();
     const {runCompanyDiscoveryMigration}=await import('./scripts/apply-company-discovery.mjs');
     await runCompanyDiscoveryMigration();
+    const {runRecruitmentMigration}=await import('./scripts/apply-recruitment.mjs');
+    await runRecruitmentMigration();
   }
   return {
     ...config,

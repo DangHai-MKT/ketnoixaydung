@@ -1,0 +1,9 @@
+import Link from 'next/link';
+import {requirePageActor} from '../../../../lib/auth/server';
+import {manageJob} from '../../../../services/recruitment';
+import {RecruitmentForm,RecruitmentDecision} from '../../../../components/RecruitmentForms';
+import {HiringPage} from '../../../../components/Recruitment';
+import {jobStates,jobOpen,jobPath,type JobInput} from '../../../../lib/recruitment/model';
+import {privateRobots} from '../../../../lib/site/seo';
+export const metadata={title:'Quản lý tin tuyển dụng',robots:privateRobots};
+export default async function Page({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{saved?:string;done?:string}>}){const {id}=await params;const q=await searchParams;const actor=await requirePageActor('/account/recruitment/'+id);const {job,company}=await manageJob(actor,id);const deadline=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'}).format(job.expiresAt);return <HiringPage title={job.title} intro={company.name}><Link className="hiring-back" href="/account/recruitment">← Tin tuyển dụng của tôi</Link>{q.saved==='1'&&<div className="hiring-success" role="status">Đã gửi tin. Chúng tôi sẽ thông báo cho bạn khi có kết quả duyệt.</div>}{q.done==='1'&&<div className="hiring-success" role="status">Đã cập nhật trạng thái nhận ứng tuyển.</div>}<div className="hiring-note"><strong>{job.status==='published'&&!jobOpen(job)?'Tin đã hết hạn – gia hạn bên dưới để gửi duyệt lại':jobStates[job.status as keyof typeof jobStates]}</strong>{job.reason&&<p>{job.reason}</p>}{jobOpen(job)&&<p><Link href={jobPath(job.slug)}>Xem tin đang hiển thị ↗</Link></p>}</div><RecruitmentDecision id={id} revision={job.revision} status={job.status}/><RecruitmentForm id={id} revision={job.revision} companies={[company]} initial={{...job,trade:job.trade as JobInput['trade'],employmentType:job.employmentType as JobInput['employmentType'],deadline}}/></HiringPage>;}

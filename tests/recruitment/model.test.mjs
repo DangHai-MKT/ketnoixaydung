@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import '../../scripts/register-typescript-runtime.mjs';
+const {jobInput,jobSlug,jobOpen}=await import('../../lib/recruitment/model.ts');
+const now=new Date('2026-12-01T00:00:00Z');
+function form(change={}){return new Map(Object.entries({title:'Kỹ sư giám sát xây dựng',trade:'engineer',province:'TP. Hồ Chí Minh',employmentType:'FULL_TIME',quantity:'2',address:'Công trường tại phường Bình Thạnh',deadline:'2026-12-20',description:'Giám sát chất lượng công trình và phối hợp với các đội thi công.',requirements:'Đọc hiểu bản vẽ, có kinh nghiệm thi công.',benefits:'Trao đổi mức lương theo năng lực và chế độ bảo hiểm.',phone:'0909123456',contactName:'Nguyễn Minh',...change}));}
+test('Accept complete job and negotiated salary without coercing contact numbers',()=>{const v=jobInput(form(),now);assert.equal(v.phone,'0909123456');assert.equal(v.salaryMin,null);assert.equal(v.quantity,2);});
+test('Reject invalid or partial salary ranges',()=>{for(const change of [{salaryMin:'10000000'},{salaryMin:'20000000',salaryMax:'10000000'},{salaryMin:'NaN',salaryMax:'100'}])assert.throws(()=>jobInput(form(change),now),/lương|Lương/);});
+test('Reject invalid enums, unsafe contact links and impossible dates',()=>{for(const change of [{trade:'toString'},{employmentType:'constructor'},{zalo:'javascript:alert(1)'},{deadline:'2026-12-32'},{deadline:'2027-02-30'},{quantity:'-1'},{email:'not-an-email'},{province:'Không tồn tại'}])assert.throws(()=>jobInput(form(change),now));});
+test('Deadline uses end of Vietnam day, rejects expired or excessively distant dates',()=>{assert.doesNotThrow(()=>jobInput(form({deadline:'2026-12-01'}),now));for(const deadline of ['2026-11-30','2027-12-01'])assert.throws(()=>jobInput(form({deadline}),now));});
+test('Expired, pending, rejected and closed jobs never accept applications',()=>{for(const status of ['pending','closed','rejected'])assert.equal(jobOpen({status,expiresAt:new Date('2027-01-01')},now),false);assert.equal(jobOpen({status:'published',expiresAt:new Date('2026-11-30')},now),false);assert.equal(jobOpen({status:'published',expiresAt:new Date('2026-12-02')},now),true);});
+test('Readable Vietnamese slug remains unique and within storage limit',()=>{assert.equal(jobSlug('Kỹ sư xây dựng Đồng Nai','id'),'ky-su-xay-dung-dong-nai-id');assert.ok(jobSlug('a'.repeat(150),'a'.repeat(36)).length<=180);});
