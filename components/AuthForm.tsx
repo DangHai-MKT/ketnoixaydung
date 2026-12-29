@@ -3,7 +3,7 @@ import { useState } from 'react';
 import ConfirmActionDialog from './ConfirmActionDialog';
 import { useSearchParams } from 'next/navigation';
 import { authClient } from '../lib/auth/client';
-import { safeReturnTo, validateCredentials, initialRegistrationIntent, registrationDestination, type RegistrationIntent } from '../lib/auth/validation';
+import { safeReturnTo, validateCredentials, initialRegistrationIntent, registrationDestination, registrationVerificationPath, isCompanyClaimDestination, type RegistrationIntent } from '../lib/auth/validation';
 
 export default function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const params = useSearchParams();
@@ -15,7 +15,8 @@ export default function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [verifyPrompt, setVerifyPrompt] = useState(false);
-  const verificationPage = intent === 'seller' ? '/verify-email?seller=1' : '/verify-email';
+  const verificationPage = registrationVerificationPath(intent,next);
+  const claimingCompany = isCompanyClaimDestination(next);
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
@@ -38,7 +39,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     } catch { setError('Không thể kết nối. Vui lòng thử lại.'); setPending(false); }
   }
   return <><form className="auth-form" onSubmit={submit} aria-busy={pending}>{!registering && params.get('changed') === '1' && <p role="status" className="identity-success">Mật khẩu đã cập nhật. Vui lòng đăng nhập lại.</p>}<fieldset disabled={pending}>
-    {registering && <><fieldset className="registration-intent" aria-describedby="registration-next"><legend>Bạn muốn bắt đầu như thế nào?</legend><div className="registration-options"><label className={intent==='buyer'?'registration-option is-selected':'registration-option'}><input type="radio" name="registrationIntent" value="buyer" checked={intent==='buyer'} onChange={()=>setIntent('buyer')}/><span><strong>Người mua</strong><small>Tìm dự án và cơ hội kinh doanh</small></span></label><label className={intent==='seller'?'registration-option is-selected':'registration-option'}><input type="radio" name="registrationIntent" value="seller" checked={intent==='seller'} onChange={()=>setIntent('seller')}/><span><strong>Người bán</strong><small>Cung cấp thông tin dự án</small></span></label></div></fieldset><div className="registration-next" id="registration-next" role="status"><strong>{intent==='seller'?'Bước 1/2 · Tạo tài khoản':'Bắt đầu với tài khoản người mua'}</strong><p>{intent==='seller'?'Tiếp theo: hoàn thiện hồ sơ nhà cung cấp. Bạn chỉ cần tạo tài khoản một lần; quyền đăng tin được mở sau khi hồ sơ được duyệt.':'Sau khi đăng ký, bạn có thể khám phá dự án ngay. Bạn vẫn có thể đăng ký trở thành người bán sau này.'}</p></div></>}
+    {registering && <><fieldset className="registration-intent" aria-describedby="registration-next"><legend>Bạn muốn sử dụng tài khoản để làm gì?</legend><div className="registration-options"><label className={intent==='buyer'?'registration-option is-selected':'registration-option'}><input type="radio" name="registrationIntent" value="buyer" checked={intent==='buyer'} onChange={()=>setIntent('buyer')}/><span><strong>Tham gia kết nối</strong><small>Dự án, đối tác, doanh nghiệp & việc làm</small></span></label><label className={intent==='seller'?'registration-option is-selected':'registration-option'}><input type="radio" name="registrationIntent" value="seller" checked={intent==='seller'} onChange={()=>setIntent('seller')}/><span><strong>Cung cấp tin dự án</strong><small>Đăng nguồn tin dự án để chia sẻ hoặc bán</small></span></label></div></fieldset><div className="registration-next" id="registration-next" role="status"><strong>{intent==='seller'?'Bước 1/2 · Tạo tài khoản':claimingCompany?'Tiếp tục nhận hồ sơ doanh nghiệp':'Một tài khoản cho nhiều nhu cầu'}</strong><p>{intent==='seller'?'Tiếp theo: hoàn thiện hồ sơ nhà cung cấp. Bạn chỉ cần tạo tài khoản một lần; quyền đăng tin được mở sau khi hồ sơ được duyệt.':claimingCompany?'Tạo tài khoản, xác minh email rồi gửi yêu cầu quản lý doanh nghiệp. Khi đại diện được duyệt, bạn có thể quản lý hồ sơ và đăng tuyển.':'Tìm dự án, kết nối đối tác, tìm việc hoặc gửi yêu cầu quản lý doanh nghiệp. Bạn có thể đăng ký cung cấp tin dự án sau này.'}</p></div></>}
     {registering && <label htmlFor="auth-name">Tên hiển thị<input id="auth-name" name="name" autoComplete="name" maxLength={200} required /></label>}
     <label htmlFor="auth-email">Email<input id="auth-email" name="email" type="email" autoComplete="email" maxLength={320} required /></label>
     <label htmlFor="auth-password">Mật khẩu<input id="auth-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete={registering ? 'new-password' : 'current-password'} minLength={8} maxLength={128} required aria-describedby="password-help" /></label><small id="password-help">Từ 8 đến 128 ký tự.</small>
@@ -48,7 +49,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     <ConfirmActionDialog open={verifyPrompt} pending={false} title="Kiểm tra email để xác minh tài khoản"
       confirmLabel="Đến trang xác minh" onConfirm={()=>window.location.assign(verificationPage)} onClose={()=>window.location.assign(verificationPage)}>
       <p>Mở hộp thư hoặc thư rác và bấm liên kết xác minh. Nếu chưa thấy email, bạn có thể yêu cầu gửi lại ở trang xác minh.</p>
-      {intent==='seller' && <p>Sau khi xác minh email, hãy hoàn thiện hồ sơ nhà cung cấp và gửi duyệt để trở thành người bán.</p>}
+      {intent==='seller' && <p>Sau khi xác minh email, hãy hoàn thiện hồ sơ nhà cung cấp và gửi duyệt để được đăng thông tin dự án.</p>}{intent!=='seller'&&claimingCompany&&<p>Sau khi xác minh email, chọn tiếp tục để gửi yêu cầu nhận quản lý hồ sơ doanh nghiệp.</p>}
     </ConfirmActionDialog></>;
 }
 
