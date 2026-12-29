@@ -1,5 +1,5 @@
 export function safeReturnTo(value: string | null | undefined, fallback = '/account'): string {
-  if (!value || !value.startsWith('/') || value.startsWith('//') || /[\\\u0000-\u0020\u007f]/.test(value)) return fallback;
+  if (typeof value!=='string' || !value || !value.startsWith('/') || value.startsWith('//') || /[\\\u0000-\u0020\u007f]/.test(value)) return fallback;
   // Decode to reject encoded slashes/backslashes and control characters as well.
   try {
     const decoded = decodeURIComponent(value);
@@ -28,10 +28,32 @@ export function isCompanyClaimDestination(next:string|null|undefined):boolean {
 
 export function registrationVerificationPath(intent:RegistrationIntent,next:string|null|undefined):string {
   const destination=registrationDestination(intent,next);
+  return emailVerificationPath(destination);
+}
+
+export function emailVerificationPath(next:string|null|undefined):string {
+  const destination=safeReturnTo(next,'/account');
   const params=new URLSearchParams();
-  if(intent==='seller')params.set('seller','1');
+  if(destination==='/become-seller')params.set('seller','1');
   if(!['/workspace','/become-seller'].includes(destination)&&!/^\/verify-email(?:[/?#]|$)/.test(destination))params.set('next',destination);
   return '/verify-email'+(params.size?'?'+params:'');
+}
+
+export function pageReturnTo(fallback:string,requested:string|null|undefined):string {
+ const target=safeReturnTo(requested,'');
+ if(!target)return fallback;
+ const base=fallback.split(/[?#]/)[0],path=target.split(/[?#]/)[0];
+ const root=['/account','/seller','/admin'].includes(base);
+ return path===base||root&&path.startsWith(base+'/')?target:fallback;
+}
+
+export function projectReturnTo(value:unknown):string|undefined {
+ const path=safeReturnTo(typeof value==='string'?value:undefined,'');
+ return /^\/(?:projects\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}|du-an\/[a-z0-9]+(?:-[a-z0-9]+)*)(?:[?#].*)?$/i.test(path)?path:undefined;
+}
+
+export function requiresVerifiedBusinessEmail(path:string):boolean {
+ return /^\/account\/(?:companies|company-claims|company-inquiries|recruitment)(?:[/?#]|$)/.test(path);
 }
 
 export function validateCredentials(email: string, password: string, name?: string): string | null {

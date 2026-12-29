@@ -1,5 +1,6 @@
 'use client';
 import BankPicker from './BankPicker';
+import {projectReturnTo} from '../lib/auth/validation';
 import {useEffect,useRef,useState,useTransition} from 'react';
 import {useRouter} from 'next/navigation';
 import ConfirmActionDialog from './ConfirmActionDialog';
@@ -17,11 +18,11 @@ export function PaymentRefresh({watch=false}:{watch?:boolean}={}){
  },[router,watch]);
  return <button type="button" className="dash-outline" disabled={pending} onClick={()=>start(()=>router.refresh())}>{pending?'Đang kiểm tra…':'Kiểm tra trạng thái'}</button>;
 }
-export default function TopUpForm({rate,policy,testEnvironment}:{rate:{amountVnd:string;points:string;version:number};policy:TopupPolicy;testEnvironment:boolean}){
+export default function TopUpForm({rate,policy,testEnvironment,returnTo}:{rate:{amountVnd:string;points:string;version:number};policy:TopupPolicy;testEnvironment:boolean;returnTo?:string}){
  const router=useRouter(),key=useRef<string|null>(null),busy=useRef(false);const [amount,setAmount]=useState('100000'),[open,setOpen]=useState(false),[pending,setPending]=useState(false),[error,setError]=useState('');
  let points='',validation='';try{points=topupPoints(amount,rate,policy).points;}catch{validation=`Nhập số tiền từ 100.000 đến 10.000.000 VND, là bội số ${Number(policy.stepVnd).toLocaleString('vi-VN')} VND.`;}
  async function confirm(){if(busy.current)return;busy.current=true;setPending(true);setError('');let failure='Mất kết nối. Hãy kiểm tra lịch sử đơn nạp trước khi thử lại.';
- try{key.current??=crypto.randomUUID();const response=await fetch('/api/account/wallet/top-ups',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amountVnd:amount,idempotencyKey:key.current,expectedRateVersion:rate.version})});const data=await response.json().catch(()=>null);if(!response.ok||typeof data?.id!=='string'||!/^[-0-9a-f]{36}$/i.test(data.id)){failure=typeof data?.error==='string'?data.error:'Chưa nhận được mã đơn hợp lệ. Hãy kiểm tra lịch sử đơn nạp.';throw new Error('response');}router.push('/account/wallet/top-ups/'+data.id);router.refresh();setOpen(false);
+ try{key.current??=crypto.randomUUID();const response=await fetch('/api/account/wallet/top-ups',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amountVnd:amount,idempotencyKey:key.current,expectedRateVersion:rate.version})});const data=await response.json().catch(()=>null);if(!response.ok||typeof data?.id!=='string'||!/^[-0-9a-f]{36}$/i.test(data.id)){failure=typeof data?.error==='string'?data.error:'Chưa nhận được mã đơn hợp lệ. Hãy kiểm tra lịch sử đơn nạp.';throw new Error('response');}router.push('/account/wallet/top-ups/'+data.id+(projectReturnTo(returnTo)?'?next='+encodeURIComponent(projectReturnTo(returnTo)!):''));router.refresh();setOpen(false);
  }catch{setOpen(false);setError(failure);}finally{busy.current=false;setPending(false);}}
  return <form className="identity-form fw-topup-form" onSubmit={e=>{e.preventDefault();if(points&&!pending){setError('');setOpen(true);}}}>{testEnvironment&&<p className="fw-info">Môi trường kiểm thử — không chuyển tiền thật.</p>}<fieldset disabled={pending}><legend>Chọn số tiền nạp</legend><div className="fw-presets">{['100000','500000','1000000','5000000'].map(value=><button type="button" key={value} aria-pressed={amount===value} onClick={()=>{setAmount(value);key.current=null;}}>{BigInt(value).toLocaleString('vi-VN')} VND</button>)}</div>
  <label>Số tiền VND<input name="amountVnd" inputMode="numeric" value={amount} onChange={e=>{setAmount(e.target.value);key.current=null;}} required maxLength={8} aria-describedby="topup-conversion"/></label>

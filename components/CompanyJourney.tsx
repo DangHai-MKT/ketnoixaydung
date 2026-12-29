@@ -1,0 +1,4 @@
+import Link from 'next/link';
+const steps=['Tài khoản','Thông tin đại diện','Chờ xác minh','Quản lý doanh nghiệp'];
+export default function CompanyJourney({step}:{step:number}){return <nav className="company-journey" aria-label="Các bước nhận quản lý doanh nghiệp"><ol>{steps.map((label,index)=><li key={label} className={index<step?'is-done':index===step?'is-current':''} aria-current={index===step?'step':undefined}><span aria-hidden="true">{index<step?'✓':index+1}</span><strong>{label}</strong></li>)}</ol></nav>;}
+export function CompanyReadyActions({id,publicHref}:{id:string;publicHref?:string}){return <div className="company-ready-actions"><Link className="cw-primary" href={'/account/companies/'+id}>Quản lý hồ sơ doanh nghiệp →</Link><Link className="cw-secondary" href={'/account/recruitment/new?company='+id}>Đăng tin tuyển dụng</Link>{publicHref&&<Link href={publicHref}>Xem hồ sơ công khai ↗</Link>}</div>;}

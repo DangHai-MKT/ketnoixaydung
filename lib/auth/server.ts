@@ -9,6 +9,7 @@ import { AccessError, isRole, requireActive, requireRoles, type Actor, type Role
 import { safeErrorCode } from './error-diagnostics';
 import { isSameOrigin } from './request-origin';
 import { randomUUID } from 'node:crypto';
+import {emailVerificationPath,pageReturnTo,requiresVerifiedBusinessEmail} from './validation';
 
 // No cross-request caching: current status and roles are read for every protected request.
 export async function getCurrentActor(requestHeaders?: Headers): Promise<(Actor & {emailVerified:boolean}) | null> {
@@ -43,11 +44,14 @@ export async function hasVerifiedAccountAccess(actor: Actor & {emailVerified:boo
 }
 
 export async function requirePageActor(path: string, allowed?: readonly Role[]): Promise<Actor> {
-  const actor = await getCurrentActor();
-  if (!actor) redirect(`/login?next=${encodeURIComponent(path)}`);
+  const requestHeaders=await headers();
+  const destination=pageReturnTo(path,requestHeaders.get('x-construction-return-path'));
+  const actor = await getCurrentActor(requestHeaders);
+  if (!actor) redirect(`/login?next=${encodeURIComponent(destination)}`);
   if (actor.status === 'active' && actor.roles.includes('buyer') &&
-      (/^\/account(?:\/|$)/.test(path) || path === '/become-seller') && !await hasVerifiedAccountAccess(actor)) {
-    redirect('/verify-email' + (path === '/become-seller' ? '?seller=1' : ''));
+      (/^\/account(?:\/|$)/.test(path) || path === '/become-seller') &&
+      (!await hasVerifiedAccountAccess(actor)||requiresVerifiedBusinessEmail(destination)&&!actor.emailVerified)) {
+    redirect(emailVerificationPath(destination));
   }
   try { return allowed ? requireRoles(actor, allowed) : requireActive(actor); }
   catch (error) {

@@ -8,13 +8,13 @@ import ProjectWardPicker from './ProjectWardPicker';
 import Icon from './MarketplaceIcon';
 import {companyGroups} from '../lib/site/company-groups';
 const wards:Readonly<Record<string,readonly string[]>>=vietnamWards;
-export default function PartnerCompanySearch({keyword,province,ward,sort='newest',size=12,specialty='',minYear='',maxYear='',group=''}:{keyword:string;province:string;ward:string;sort?:string;size?:number;specialty?:string;minYear?:string;maxYear?:string;group?:string}) {
+export default function PartnerCompanySearch({keyword,province,ward,sort='newest',size=12,specialty='',minYear='',maxYear='',group='',claim=false}:{keyword:string;province:string;ward:string;sort?:string;size?:number;specialty?:string;minYear?:string;maxYear?:string;group?:string;claim?:boolean}) {
   const router=useRouter(),dialog=useRef<HTMLDialogElement>(null);
   const [open,setOpen]=useState(false),[draft,setDraft]=useState({group,province,ward,sort,size:String(size),specialty,minYear,maxYear});
   const filters={group,q:keyword,province,ward,sort,size:String(size),specialty,minYear,maxYear};
   const [error,setError]=useState('');
   function navigate(change:Record<string,string>) {
-    const query=new URLSearchParams({...filters,...change});
+    const query=new URLSearchParams({...filters,...change,...(claim?{claim:'1'}:{})});
     for(const [key,value] of [...query])if(!value||(key==='sort'&&value==='newest')||(key==='size'&&value==='12'))query.delete(key);
     router.push('/find-partners'+(query.size?'?'+query:'')+'#ket-qua');
   }
@@ -39,7 +39,7 @@ export default function PartnerCompanySearch({keyword,province,ward,sort='newest
       {keyword&&<button onClick={()=>navigate({q:''})} aria-label="Xóa từ khóa">{keyword} ×</button>}
       {province&&<button onClick={()=>navigate({province:'',ward:''})} aria-label="Xóa tỉnh thành">{province} ×</button>}
       {ward&&<button onClick={()=>navigate({ward:''})} aria-label="Xóa phường xã">{ward} ×</button>}
-      <a href="/find-partners#ket-qua">Xóa tất cả</a></div>}
+      <a href={claim?"/find-partners?claim=1#ket-qua":"/find-partners#ket-qua"}>Xóa tất cả</a></div>}
     <dialog ref={dialog} id="company-filter-panel" className="p2-filter-dialog" aria-labelledby="company-filter-title" onClose={()=>setOpen(false)}
       onClick={event=>{if(event.target===event.currentTarget)dialog.current?.close();}}>
       <form className="p2-filter-panel" onSubmit={event=>{event.preventDefault();if(draft.minYear&&draft.maxYear&&Number(draft.minYear)>Number(draft.maxYear)){setError('Năm bắt đầu cần nhỏ hơn hoặc bằng năm kết thúc.');return;}navigate(draft);dialog.current?.close();}}>

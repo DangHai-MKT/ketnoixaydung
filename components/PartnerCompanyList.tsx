@@ -7,7 +7,7 @@ import {companyPath,companySummary} from '../lib/site/company-display';
 import type {CompanyDirectoryResult} from '../services/company-directory';
 import {CompanySelectionProvider,CompanySelectionActions} from './CompanySelection';
 import {companyGroupLabel} from '../lib/site/company-groups';
-export default function PartnerCompanyList({initial,queryString,requestHref}:{initial:CompanyDirectoryResult;queryString:string;requestHref:string}) {
+export default function PartnerCompanyList({initial,queryString,requestHref,claim=false}:{initial:CompanyDirectoryResult;queryString:string;requestHref:string;claim?:boolean}) {
   const [result,setResult]=useState(initial),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const pending=useRef<AbortController|null>(null);
   useEffect(()=>()=>{pending.current?.abort();},[]);
@@ -45,7 +45,7 @@ export default function PartnerCompanyList({initial,queryString,requestHref}:{in
               {market&&<div><dt>Nhận việc</dt><dd>{companySummary(market,65)}</dd></div>}
             </dl>
           </div>
-          <div className="company-directory-action"><Link className="button button-primary" href={detail}>Xem hồ sơ <span aria-hidden="true">→</span></Link>
+          <div className="company-directory-action">{claim&&<Link className="button button-primary" href={'/company-connect?action=claim&company='+id}>Đây là doanh nghiệp của tôi →</Link>}<Link className={claim?'button button-secondary':'button button-primary'} href={detail}>Xem hồ sơ <span aria-hidden="true">→</span></Link>
             <small>Thông tin năng lực &amp; liên hệ</small><CompanySelectionActions id={id}/></div>
         </article></li>;
       })}

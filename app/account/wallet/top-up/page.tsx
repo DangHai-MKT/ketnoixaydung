@@ -1,2 +1,2 @@
 import {TopupPage} from '../../../../components/TopUpPages';
-export default function Page(){return <TopupPage/>;}
+export default function Page({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){return <TopupPage searchParams={searchParams}/>;}

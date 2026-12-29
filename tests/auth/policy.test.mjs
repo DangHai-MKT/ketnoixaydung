@@ -9,7 +9,7 @@ async function load(relative) {
   return import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 }
 const { requireActive, requireRoles, requireOwner, requireRoleGrant, roles, adminRoles } = await load('../../lib/auth/permissions.ts');
-const { safeReturnTo, validateCredentials, initialRegistrationIntent, registrationDestination,registrationVerificationPath,isCompanyClaimDestination } = await load('../../lib/auth/validation.ts');
+const { safeReturnTo, validateCredentials, initialRegistrationIntent, registrationDestination,registrationVerificationPath,isCompanyClaimDestination,emailVerificationPath,pageReturnTo,projectReturnTo,requiresVerifiedBusinessEmail } = await load('../../lib/auth/validation.ts');
 const actor = (grants = ['buyer'], status = 'active') => ({ id: 'a', displayName: 'Test', email: 'a@example.invalid', roles: grants, status });
 const rejects = (fn, status) => assert.throws(fn, (error) => error.status === status);
 
@@ -83,4 +83,25 @@ test('Verification return links remain internal and avoid recursive verification
   assert.equal(registrationVerificationPath('seller','/account/company-claims/new'),'/verify-email?seller=1');
   const next='/tuyen-dung?trade=accounting#ket-qua';
   assert.equal(new URL(registrationVerificationPath('buyer',next),'https://example.invalid').searchParams.get('next'),next);
+});
+test('Layout guards preserve the actual protected route and query inside their scope',()=>{
+ const target='/account/company-claims/new?company=123';
+ assert.equal(pageReturnTo('/account',target),target);
+ assert.equal(pageReturnTo('/account/company-claims/new',target),target);
+ for(const invalid of ['https://evil.invalid','//evil.invalid','/admin/users','/accounting','/seller/projects/new'])assert.equal(pageReturnTo('/account',invalid),'/account');
+ assert.equal(pageReturnTo('/account/recruitment/new','/account/company-claims/new'),'/account/recruitment/new');
+ assert.equal(new URL(emailVerificationPath(target),'https://example.invalid').searchParams.get('next'),target);
+ assert.equal(new URL(emailVerificationPath('/seller/projects/new'),'https://example.invalid').searchParams.get('next'),'/seller/projects/new');
+ assert.equal(emailVerificationPath('/become-seller'),'/verify-email?seller=1');
+ assert.equal(safeReturnTo(['/account','/admin']),'/account');
+});
+test('Topup continuation only accepts internal project details, never arbitrary destinations',()=>{
+ const project='/projects/00000000-0000-4000-8000-000000000001';
+ assert.equal(projectReturnTo(project),project);
+ assert.equal(projectReturnTo('/du-an/nha-may-dong-nai#tong-quan'),'/du-an/nha-may-dong-nai#tong-quan');
+ for(const path of ['/admin/users','/account/wallet','https://evil.invalid','//evil.invalid','/projects/invalid','/du-an/../admin',null,['/du-an/test']])assert.equal(projectReturnTo(path),undefined);
+});
+test('Company workflows require the same verified email as their backend services',()=>{
+ for(const path of ['/account/company-claims/new?company=x','/account/companies/x','/account/company-inquiries/new','/account/recruitment/new'])assert.equal(requiresVerifiedBusinessEmail(path),true);
+ for(const path of ['/account','/account/wallet','/account/companies-other','/projects/test'])assert.equal(requiresVerifiedBusinessEmail(path),false);
 });

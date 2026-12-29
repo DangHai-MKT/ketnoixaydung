@@ -63,6 +63,25 @@ export async function claimCompany(actor:Actor,id:string,value:unknown) {
     return {id:input.id};
   });
 }
+export async function companyClaimEntry(actor:Actor,id:string){
+ return db.transaction(async tx=>{
+  await workspaceActor(tx,actor);
+  const [company]=await tx.select().from(partnerCompanies).where(eq(partnerCompanies.id,workspaceId(id)));
+  if(!company||!company.publishedAt)throw new AccessError(404,'Không tìm thấy doanh nghiệp được công bố.');
+  const [owner]=await tx.select({userId:companyOwners.userId}).from(companyOwners).where(eq(companyOwners.companyId,id));
+  const [claim]=await tx.select().from(companyClaims).where(and(eq(companyClaims.companyId,id),eq(companyClaims.userId,actor.id))).orderBy(desc(companyClaims.createdAt),desc(companyClaims.id)).limit(1);
+  return {company,ownedByMe:owner?.userId===actor.id,claimedByOther:Boolean(owner&&owner.userId!==actor.id),claim:claim??null};
+ });
+}
+export async function myCompanyClaim(actor:Actor,id:string){
+ return db.transaction(async tx=>{
+  await workspaceActor(tx,actor);
+  const [row]=await tx.select({claim:companyClaims,company:partnerCompanies}).from(companyClaims).innerJoin(partnerCompanies,eq(partnerCompanies.id,companyClaims.companyId)).where(and(eq(companyClaims.id,workspaceId(id)),eq(companyClaims.userId,actor.id))).limit(1);
+  if(!row)throw new AccessError(404,'Không tìm thấy yêu cầu xác minh của bạn.');
+  const [owner]=await tx.select({userId:companyOwners.userId}).from(companyOwners).where(eq(companyOwners.companyId,row.company.id));
+  return {...row,canManage:owner?.userId===actor.id};
+ });
+}
 export async function reviewCompanyClaim(actor:Actor,id:string,value:unknown) {
   const input=reviewInput(value);
   return db.transaction(async tx=>{
@@ -90,7 +109,7 @@ export async function reviewCompanyClaim(actor:Actor,id:string,value:unknown) {
     }
     await tx.update(companyClaims).set({status:input.decision==='approve'?'approved':'rejected',reason:input.reason,reviewerId:actor.id,reviewedAt:new Date()}).where(eq(companyClaims.id,id));
     await tx.insert(auditLogs).values({actorId:actor.id,entityType:'partner_company',entityId:claim.companyId,action:'company.claim.'+input.decision,reason:input.reason,metadata:{claimId:id,userId:claim.userId}});
-    await companyNotice(tx,[claim.userId],'company.claim.reviewed',input.decision==='approve'?'Bạn đã được quản lý hồ sơ doanh nghiệp':'Yêu cầu nhận hồ sơ cần đối chiếu lại',company.name,'/account/companies');
+    await companyNotice(tx,[claim.userId],'company.claim.reviewed',input.decision==='approve'?'Bạn đã được quản lý hồ sơ doanh nghiệp':'Yêu cầu nhận hồ sơ cần đối chiếu lại',company.name,input.decision==='approve'?'/account/companies/'+claim.companyId:'/account/company-claims/'+claim.id);
     return {ok:true};
   });
 }

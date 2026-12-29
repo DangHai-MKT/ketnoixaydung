@@ -3,8 +3,9 @@
 import { useEffect, useId, useRef } from 'react';
 import { pointText } from '../lib/finance/labels';
 import styles from './TopupSuccessDialog.module.css';
+import {projectReturnTo} from '../lib/auth/validation';
 
-export default function TopupSuccessDialog({ orderId, points }: { orderId: string; points: string }) {
+export default function TopupSuccessDialog({ orderId, points,returnTo }: { orderId: string; points: string;returnTo?:string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const shownOrder = useRef<string | null>(null);
   const titleId = useId();
@@ -36,6 +37,7 @@ export default function TopupSuccessDialog({ orderId, points }: { orderId: strin
       </p>
       <div className={styles.actions}>
         <a className={styles.primary} href="/account/wallet" autoFocus>Xem tổng điểm <span aria-hidden="true">→</span></a>
+        {projectReturnTo(returnTo)&&<a className={styles.close} href={projectReturnTo(returnTo)}>Quay lại dự án đang xem →</a>}
         <button className={styles.close} type="button" onClick={() => dialog.current?.close()}>Đóng</button>
       </div>
     </div>

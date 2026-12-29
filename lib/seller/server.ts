@@ -20,10 +20,10 @@ export async function verifiedSellerProfile(actor: Actor) {
 }
 
 export async function requireVerifiedSeller(request?: Request) {
-  const actor = request ? await requireApiActor(request, ['seller']) : await requirePageActor('/seller', ['seller']);
+  const actor = request ? await requireApiActor(request, ['seller']) : await requirePageActor('/seller');
   const [profile] = await db.select().from(sellerProfiles).where(eq(sellerProfiles.userId, actor.id));
   if (!isVerifiedSeller(actor, profile ?? null)) {
-    if (!request) redirect('/seller/application');
+    if (!request) redirect('/become-seller');
     throw new AccessError(403, 'Bạn cần có hồ sơ người bán đã được xác minh.');
   }
   return { actor, profile };
