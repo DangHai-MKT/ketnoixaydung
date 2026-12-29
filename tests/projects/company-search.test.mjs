@@ -6,12 +6,13 @@ const read=p=>readFile(new URL('../../'+p,import.meta.url),'utf8');
 const url=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
 const compile=s=>url(ts.transpileModule(s,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText);
 const locations=compile(await read('lib/projects/locations.ts'));
+const companyLocations=compile((await read('lib/site/company-locations.ts')).replace('../projects/locations',locations));
 const wards=url('export default '+await read('lib/projects/vietnam-wards.json'));
 const wardAliases=url('export default '+await read('lib/projects/vietnam-ward-aliases.json'));
 const wardHelpers=compile((await read('lib/projects/wards.ts')).replace('./vietnam-wards.json',wards).replace('./vietnam-ward-aliases.json',wardAliases));
 const specialties=compile(await read('lib/site/company-specialties.ts'));
 const groups=compile(await read('lib/site/company-groups.ts'));
-const {companySearch}=await import(compile((await read('lib/site/company-search.ts')).replace('../projects/locations',locations).replace('../projects/wards',wardHelpers).replaceAll('./company-specialties',specialties).replace('./company-groups',groups)));
+const {companySearch}=await import(compile((await read('lib/site/company-search.ts')).replace('./company-locations',companyLocations).replace('../projects/locations',locations).replace('../projects/wards',wardHelpers).replaceAll('./company-specialties',specialties).replace('./company-groups',groups)));
 const publicPaths=compile(await read('lib/site/public-paths.ts'));
 const {companyResultsPath}=await import(compile((await read('lib/site/company-display.ts')).replace('./public-paths',publicPaths)));
 test('Invalid search parameters use bounded defaults and mismatched wards are discarded',()=>{
@@ -46,4 +47,20 @@ test('Partner groups survive profile navigation and reject unsupported values',(
   const filters=companySearch({group:'consultant',specialty:'mep',province:'Hà Nội'});
   assert.equal(filters.group,'consultant');assert.equal(companySearch({group:'invalid'}).group,'');
   assert.equal(new URL(companyResultsPath({group:filters.group,specialty:filters.specialty}),'http://localhost').searchParams.get('group'),'consultant');
+});
+
+
+test('Other and overseas company filters are retained without Vietnamese wards',()=>{
+  for(const province of ['Khác','Nước ngoài']) {
+    const result=companySearch({province,ward:'Phường Ba Đình'});
+    assert.equal(result.province,province);assert.equal(result.ward,'');
+    assert.equal(new URL(companyResultsPath({province}),'http://localhost').searchParams.get('province'),province);
+  }
+});
+const errors=url('export class AccessError extends Error {constructor(status,message){super(message);this.status=status;}}');
+const {profileInput,inquiryInput}=await import(compile((await read('lib/site/company-workspace.ts')).replace('./company-locations',companyLocations).replace('../projects/locations',locations).replace('../auth/permissions',errors).replace('./company-groups',groups)));
+test('Company owners may select overseas locations without expanding Vietnamese work-site choices',()=>{
+  for(const province of ['Khác','Nước ngoài'])assert.equal(profileInput({trade:'Thi công xây dựng',province,portfolio:[]}).province,province);
+  assert.throws(()=>profileInput({trade:'Thi công',province:'arbitrary',portfolio:[]}));
+  assert.throws(()=>inquiryInput({province:'Nước ngoài'}));
 });

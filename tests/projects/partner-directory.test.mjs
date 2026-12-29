@@ -8,12 +8,13 @@ const moduleUrl = code => 'data:text/javascript;base64,'+Buffer.from(ts.transpil
   compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext},
 }).outputText).toString('base64');
 const locations = moduleUrl(await read('lib/projects/locations.ts'));
+const companyLocations=moduleUrl((await read('lib/site/company-locations.ts')).replace('../projects/locations',locations));
 const phones=moduleUrl(await read('lib/site/company-phones.ts'));
 const {parsePartnerDirectory,directoryColumns,directoryMaxBytes,directoryMaxRows} = await import(moduleUrl(
-  (await read('lib/site/partner-directory-csv.ts')).replace('../projects/locations',locations).replace('./company-phones',phones),
+  (await read('lib/site/partner-directory-csv.ts')).replace('./company-locations',companyLocations).replace('../projects/locations',locations).replace('./company-phones',phones),
 ));
 const {listingUrl,extractYellowPages} = await import(moduleUrl(
-  (await read('lib/site/yellow-pages.ts')).replace('../projects/locations',locations),
+  (await read('lib/site/yellow-pages.ts')).replace('./company-locations',companyLocations).replace('../projects/locations',locations),
 ));
 
 test('Trang Vàng input is restricted to company profiles on the approved origin',()=>{
@@ -175,4 +176,13 @@ test('Incomplete import retains every row and original invalid fields with persi
   assert.equal(row.company.profile.phone,'986685538’0');
   assert.equal(row.company.profile.importStatus,'needs_supplement');
   assert.equal(JSON.parse(row.company.profile.importWarnings).length,3);
+});
+
+
+test('CSV accepts other and foreign company locations and normalizes common labels',()=>{
+  for(const [input,expected] of [['Khác','Khác'],['khác','Khác'],['Nước ngoài','Nước ngoài'],['Ở nước ngoài','Nước ngoài']]) {
+    const csv='ten_cong_ty,chuyen_mon,tinh_thanh,ma_so_thue,website,nguon_url,dia_chi\nCông ty quốc tế,Thi công,'+input+',,,https://example.com,120 Orchard Road Singapore';
+    const [row]=parsePartnerDirectory(csv);
+    assert.equal(row.error,undefined);assert.equal(row.company.province,expected);assert.equal(row.company.profile.address,'120 Orchard Road Singapore');
+  }
 });

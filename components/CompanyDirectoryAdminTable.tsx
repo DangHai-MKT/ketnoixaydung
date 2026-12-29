@@ -51,7 +51,7 @@ export default function CompanyDirectoryAdminTable({rows,returnTo}:{rows:Directo
         }}/></td>
         <td data-label="Doanh nghiệp"><Link className="directory-company-name" href={'/admin/partner-directory/'+row.id+'?returnTo='+encodeURIComponent(returnTo)}>{row.name}</Link>
           <span className="directory-company-trade">{companySummary(row.trade,105)}</span><small>{companyGroupLabel(row.partnerType)}</small></td>
-        <td data-label="Địa bàn"><strong>{row.province}</strong><small>{row.ward||'Chưa xác định phường/xã'}</small></td>
+        <td data-label="Địa bàn"><strong>{row.province}</strong><small>{row.ward||(row.province==='Khác'||row.province==='Nước ngoài'?'Xem địa chỉ trong hồ sơ':'Chưa xác định phường/xã')}</small></td>
         <td data-label="Chất lượng">{issues.length?issues.map(issue=><span className="directory-badge is-warning" key={issue}>{issue}</span>):<span className="directory-badge is-ready">Đủ thông tin cơ bản</span>}</td>
         <td data-label="Hiển thị"><span className={'directory-badge '+(row.published?'is-public':'is-internal')}>{row.published?'Công khai':'Nội bộ'}</span></td>
         <td><Link className="directory-review-link" href={'/admin/partner-directory/'+row.id+'?returnTo='+encodeURIComponent(returnTo)}>Sửa / bổ sung →</Link></td>

@@ -1,3 +1,4 @@
+import {isOtherCompanyLocation} from './company-locations';
 import {createHash} from 'node:crypto';
 import {directoryColumns,parsePartnerDirectory,profileFields} from './partner-directory-csv';
 import {canonicalWard} from '../projects/wards';
@@ -18,6 +19,7 @@ export function parseCompanyEdit(form:FormData) {
   const [row]=parsePartnerDirectory(csv);
   if(!row.company)throw Error(row.error);
   const province=row.company.province;
+  if(isOtherCompanyLocation(province))profile.ward='';
   if(profile.ward){const selected=canonicalWard(province,profile.ward);if(!selected)throw Error('Chọn phường/xã thuộc tỉnh/thành của doanh nghiệp.');profile.ward=selected;}
   profile.phone=row.company.profile.phone??'';profile.hotline=row.company.profile.hotline??'';
   return {...row.company,profile};
@@ -26,6 +28,7 @@ export function mergeEditedProfile(previous:CompanyEditData,edited:ReturnType<ty
   const locationChanged=previous.province!==edited.province||previous.profile.address!==edited.profile.address||previous.profile.ward!==edited.profile.ward;
   const profile={...previous.profile,...edited.profile};
   delete profile.importStatus;delete profile.importWarnings;
+  if(isOtherCompanyLocation(edited.province))return {...enrichCompanyAddress({...edited,profile}).profile,addressOriginal:profile.addressOriginal||profile.address||''};
   if(!locationChanged)return profile;
   profile.addressOriginal=previous.profile.addressOriginal||previous.profile.address||edited.profile.address||'';
   if(edited.profile.ward) {

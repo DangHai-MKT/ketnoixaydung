@@ -1,4 +1,4 @@
-import {provinceOptions} from '../projects/locations';
+import {companyProvinceOptions as provinceOptions} from './company-locations';
 import {canonicalWard} from '../projects/wards';
 import {companyGroup} from './company-groups';
 export const companySorts=[['newest','Mới công bố'],['oldest','Cũ nhất'],['established','Thành lập lâu năm'],['name_asc','Tên A–Z'],['name_desc','Tên Z–A']] as const;

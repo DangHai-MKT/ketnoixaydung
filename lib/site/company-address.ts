@@ -1,3 +1,4 @@
+import {isOtherCompanyLocation} from './company-locations';
 import conversion from '../projects/vietnam-ward-conversion.json';
 import {provinceOptions} from '../projects/locations';
 
@@ -21,13 +22,14 @@ for (const row of rows) {
 }
 
 export type CompanyAddressResult = {
-  status:'converted'|'current'|'review'; ward:string; wardCode:string;
+  status:'converted'|'current'|'review'|'not_applicable'; ward:string; wardCode:string;
   address:string; originalAddress:string; message:string;
 };
 
 /** No street-level guessing: partial boundary transfers must be reviewed. */
 export function resolveCompanyAddress(address:string, province:string, suppliedWard=''):CompanyAddressResult {
   const base={ward:'',wardCode:'',address,originalAddress:address};
+  if(isOtherCompanyLocation(province))return {...base,status:'not_applicable',message:'Địa bàn khác hoặc nước ngoài: giữ nguyên địa chỉ, không đối chiếu phường/xã Việt Nam.'};
   const review=(message:string):CompanyAddressResult=>({...base,status:'review',message});
   const parts=address.split(/[,;\n]/).map(s=>s.trim()).filter(Boolean);
   const norm=parts.map(fold);

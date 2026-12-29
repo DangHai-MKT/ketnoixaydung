@@ -7,7 +7,7 @@ import {partnerSchemaUnavailable,partnerStaff} from '../../../services/partner-r
 import PartnerDirectoryImport from '../../../components/PartnerDirectoryImport';
 import YellowPagesImport from '../../../components/YellowPagesImport';
 import CompanyDirectoryAdminTable from '../../../components/CompanyDirectoryAdminTable';
-import {provinceOptions} from '../../../lib/projects/locations';
+import {companyProvinceOptions as provinceOptions} from '../../../lib/site/company-locations';
 
 type Query={import?:string;page?:string;q?:string;province?:string;status?:string;quality?:string;size?:string};
 export default async function Page({searchParams}:{searchParams:Promise<Query>}) {
@@ -21,7 +21,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Query>})
   const size=['20','50','100'].includes(params.size??'')?Number(params.size):50;
   const hasContact=sql<boolean>`(coalesce(${companies.profile}->>'phone','')<>'' OR coalesce(${companies.profile}->>'hotline','')<>'' OR coalesce(${companies.profile}->>'email','')<>'' OR coalesce(${companies.profile}->>'zalo','')<>'')`;
   const needsSupplement=sql<boolean>`coalesce(${companies.profile}->>'importStatus','')='needs_supplement'`;
-  const review=sql<boolean>`(${needsSupplement} OR NOT ${hasContact} OR coalesce(${companies.profile}->>'ward','')='' OR coalesce(${companies.profile}->>'addressStatus','')='review')`;
+  const review=sql<boolean>`(${needsSupplement} OR NOT ${hasContact} OR (${companies.province} NOT IN ('Khác','Nước ngoài') AND coalesce(${companies.profile}->>'ward','')='') OR coalesce(${companies.profile}->>'addressStatus','')='review')`;
   const pattern='%'+keyword.replace(/[\\%_]/g,'\\$&')+'%';
   const where=and(keyword?or(ilike(companies.name,pattern),ilike(companies.trade,pattern),ilike(companies.taxCode,pattern)):undefined,
     province?eq(companies.province,province):undefined,status==='public'?isNotNull(companies.publishedAt):status==='internal'?isNull(companies.publishedAt):undefined,

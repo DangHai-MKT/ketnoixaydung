@@ -1,7 +1,7 @@
 'use client';
 import {useRef,useState} from 'react';
 import {useRouter} from 'next/navigation';
-import {provinceOptions} from '../lib/projects/locations';
+import {companyProvinceOptions as provinceOptions,isOtherCompanyLocation} from '../lib/site/company-locations';
 import vietnamWards from '../lib/projects/vietnam-wards.json';
 import {companySorts,companySpecialties} from '../lib/site/company-search';
 import ProjectWardPicker from './ProjectWardPicker';
@@ -46,8 +46,8 @@ export default function PartnerCompanySearch({keyword,province,ward,sort='newest
         <header className="p2-filter-header"><div><p>Tìm đối tác xây dựng</p><h2 id="company-filter-title">Tất cả bộ lọc</h2></div><button className="p2-filter-close" type="button" onClick={()=>dialog.current?.close()}>× Đóng</button></header>
         <div className="p2-filter-body"><fieldset><legend>Chuyên môn cần tìm</legend><div className="p2-filter-categories">
           {[['','Tất cả','all'],...companySpecialties.map(([key,label,icon])=>[key,label,icon])].map(([key,label,icon])=><button key={key} type="button" aria-pressed={draft.specialty===key} onClick={()=>setDraft({...draft,specialty:key})}><Icon name={icon} size={19}/>{label}</button>)}</div></fieldset><fieldset><legend>Khu vực doanh nghiệp</legend><div className="p2-filter-fields">
-          <label>Tỉnh / thành<select value={draft.province} onChange={event=>setDraft({...draft,province:event.target.value,ward:''})}><option value="">Toàn quốc</option>{provinceOptions.map(name=><option key={name}>{name}</option>)}</select></label>
-          <ProjectWardPicker key={draft.province} province={draft.province} label="Phường / xã" value={draft.ward} options={wards[draft.province]??[]} onChange={ward=>setDraft({...draft,ward})}/></div></fieldset>
+          <label>Tỉnh / thành<select value={draft.province} onChange={event=>setDraft({...draft,province:event.target.value,ward:''})}><option value="">Tất cả địa bàn</option>{provinceOptions.map(name=><option key={name}>{name}</option>)}</select></label>
+          {!isOtherCompanyLocation(draft.province)&&<ProjectWardPicker key={draft.province} province={draft.province} label="Phường / xã" value={draft.ward} options={wards[draft.province]??[]} onChange={ward=>setDraft({...draft,ward})}/>}</div></fieldset>
           <div className="p2-filter-fields"><label>Sắp xếp<select value={draft.sort} onChange={event=>setDraft({...draft,sort:event.target.value})}>{companySorts.map(([key,label])=><option value={key} key={key}>{label}</option>)}</select></label>
           <label>Số doanh nghiệp mỗi lần tải<select value={draft.size} onChange={event=>setDraft({...draft,size:event.target.value})}>{[12,24,48].map(n=><option key={n} value={n}>{n} doanh nghiệp</option>)}</select></label></div>
           <fieldset><legend>Năm thành lập</legend><p className="company-filter-hint">Lọc doanh nghiệp có năm thành lập trong khoảng bạn chọn.</p><div className="p2-filter-fields">

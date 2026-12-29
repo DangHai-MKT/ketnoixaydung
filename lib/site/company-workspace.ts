@@ -1,3 +1,4 @@
+import {companyProvinceOptions} from './company-locations';
 import {AccessError} from '../auth/permissions';
 import {provinceOptions} from '../projects/locations';
 import {companyGroup} from './company-groups';
@@ -58,7 +59,7 @@ export function claimInput(value:unknown) {
 export function profileInput(value:unknown):CompanyProfileData {
   const body=object(value,[...Object.keys(companyProfileLabels),'assetIds','portfolio']);
   const profile=Object.fromEntries(Object.keys(companyProfileLabels).map(key=>[key,text(body,key,['work','experience'].includes(key)?3000:key==='address'?500:300)])) as Record<keyof typeof companyProfileLabels,string>;
-  if(profile.trade.length<3||!provinceOptions.includes(profile.province))throw new AccessError(400,'Bổ sung chuyên môn và tỉnh/thành của doanh nghiệp.');
+  if(profile.trade.length<3||!companyProvinceOptions.includes(profile.province))throw new AccessError(400,'Bổ sung chuyên môn và tỉnh/thành của doanh nghiệp.');
   if(profile.partnerType&&!companyGroup(profile.partnerType))throw new AccessError(400,'Chọn nhóm đối tác trong danh sách.');
   phone(profile.phone);phone(profile.hotline);
   if(profile.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email))throw new AccessError(400,'Email doanh nghiệp chưa hợp lệ.');

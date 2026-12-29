@@ -8,9 +8,10 @@ const url=code=>'data:text/javascript;base64,'+Buffer.from(code).toString('base6
 const compile=code=>url(ts.transpileModule(code,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText);
 const data=await read('lib/projects/vietnam-ward-conversion.json');
 const locations=compile(await read('lib/projects/locations.ts'));
+const companyLocations=compile((await read('lib/site/company-locations.ts')).replace('../projects/locations',locations));
 const {resolveCompanyAddress,enrichCompanyAddress}=await import(compile((await read('lib/site/company-address.ts'))
-  .replace('../projects/vietnam-ward-conversion.json',url('export default '+data))
-  .replace('../projects/locations',locations)));
+  .replace('./company-locations',companyLocations).replace('../projects/vietnam-ward-conversion.json',url('export default '+data))
+  .replace('./company-locations',companyLocations).replace('../projects/locations',locations)));
 
 test('Converts a complete old address and preserves the original street and source',()=>{
   const original='12 đường A, P. Quán Thánh, Q. Ba Đình, Hà Nội';
@@ -57,4 +58,14 @@ test('Two separate addresses cannot silently become a single ward',()=>{
 test('A conflicting province never receives an automatically converted ward',()=>{
   const r=resolveCompanyAddress('12 A, Phường Quán Thánh, Quận Ba Đình, TP. Hồ Chí Minh','Hà Nội');
   assert.equal(r.status,'review');assert.equal(r.ward,'');
+});
+
+
+test('Other and overseas addresses remain unchanged and do not receive a Vietnamese ward',()=>{
+  for(const province of ['Khác','Nước ngoài']) {
+    const address='120 Orchard Road, Singapore';
+    const result=enrichCompanyAddress({province,profile:{address,ward:'Phường Ba Đình'}});
+    assert.equal(result.profile.address,address);assert.equal(result.profile.addressOriginal,address);
+    assert.equal(result.profile.addressStatus,'not_applicable');assert.equal(result.profile.ward,'');assert.equal(result.profile.wardCode,'');
+  }
 });

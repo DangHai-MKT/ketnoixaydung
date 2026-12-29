@@ -45,7 +45,7 @@ export default function PartnerDirectoryImport() {
 
   return <div className="partner-form"><fieldset disabled={busy}>
     <a href="/mau-ho-so-doanh-nghiep.csv" download>Tải CSV mẫu</a>
-    <p>Tối đa 10 MB và 10.000 hồ sơ mỗi tệp CSV UTF-8.</p>
+    <p>Tối đa 10 MB và 10.000 hồ sơ mỗi tệp CSV UTF-8. Cột tinh_thanh chấp nhận cả “Khác” hoặc “Nước ngoài”; ghi quốc gia và địa chỉ đầy đủ trong cột dia_chi.</p>
     <label>Chọn CSV UTF-8<input type="file" accept=".csv,text/csv" onChange={preview}/></label>
     {rows.length>0 && <p>{rows.length} hồ sơ · {errors.length} hồ sơ cần bổ sung. Bản ghi trùng sẽ được bỏ qua khi nhập.</p>}
     {rows.length>0 && <p role="status">Đã đổi địa chỉ: {rows.filter(r=>r.company?.profile.addressStatus==='converted').length} ·
@@ -57,12 +57,12 @@ export default function PartnerDirectoryImport() {
     {rows.length>0 && <ul className="partner-items">{rows.filter(row=>row.company).slice(0,5).map(row=>
       <li key={row.row}><strong>{row.company?.name}</strong><small>{row.company?.trade} · {row.company?.province}</small>
         <p>{row.company?.profile.address}</p>
-        <small>Phường/xã: {row.company?.profile.ward || 'Cần kiểm tra'} · {row.company?.profile.addressNote}</small>
+        <small>Phường/xã: {row.company?.profile.ward || (row.company?.profile.addressStatus==='not_applicable'?'Không áp dụng':'Cần kiểm tra')} · {row.company?.profile.addressNote}</small>
         {row.company?.profile.addressStatus==='converted'&&<small>Địa chỉ gốc: {row.company.profile.addressOriginal}</small>}
       </li>)}</ul>}
     {rows.length>5&&<details><summary>Xem địa chỉ của các hồ sơ còn lại</summary><ul className="partner-items">
       {rows.filter(r=>r.company).slice(5,50).map(row=><li key={row.row}><strong>{row.company?.name}</strong>
-        <p>{row.company?.profile.address}</p><small>Phường/xã: {row.company?.profile.ward || 'Cần kiểm tra'} · {row.company?.profile.addressNote}</small></li>)}
+        <p>{row.company?.profile.address}</p><small>Phường/xã: {row.company?.profile.ward || (row.company?.profile.addressStatus==='not_applicable'?'Không áp dụng':'Cần kiểm tra')} · {row.company?.profile.addressNote}</small></li>)}
     </ul></details>}
     {rows.length>50&&<p>Chỉ hiển thị trước tối đa 50 hồ sơ. Toàn bộ {rows.length} hồ sơ đã được kiểm tra và sẽ được xử lý khi xác nhận nhập.</p>}
     <button type="button" className="button button-primary" disabled={!text || busy} onClick={confirm}>

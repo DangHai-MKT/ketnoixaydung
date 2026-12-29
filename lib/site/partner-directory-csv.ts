@@ -1,3 +1,4 @@
+import {companyProvinceOptions,normalizeOtherCompanyLocation} from './company-locations';
 import { provinceOptions,projectProvinceFilterAliases } from '../projects/locations';
 import {companyPhones,validCompanyPhones} from './company-phones';
 
@@ -19,7 +20,7 @@ const locationKey=(s:string)=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCa
   .replace(/^(tinh|thanh pho|tp\.?)\s+/,'').replace(/[^a-z0-9]/g,'');
 function currentProvince(value:string) {
   return provinceOptions.find(p=>locationKey(p)===locationKey(value))
-    ?? provinceOptions.find(p=>projectProvinceFilterAliases(p).some(a=>locationKey(a)===locationKey(value))) ?? value;
+    ?? provinceOptions.find(p=>projectProvinceFilterAliases(p).some(a=>locationKey(a)===locationKey(value))) ?? normalizeOtherCompanyLocation(value);
 }
 
 function parseRows(text: string) {
@@ -82,7 +83,7 @@ export function parsePartnerDirectory(text: string, options: {allowIncomplete?:b
     const errors:string[]=[];
     if(!name)errors.push('Tên công ty đang để trống.');else if(name.length>200)errors.push('Tên công ty vượt quá 200 ký tự.');
     if(!trade)errors.push('Chuyên môn đang để trống.');else if(trade.length>1000)errors.push('Chuyên môn vượt quá 1.000 ký tự.');
-    if(!provinceOptions.includes(province))errors.push('Tỉnh/thành chưa hợp lệ.');
+    if(!companyProvinceOptions.includes(province))errors.push('Tỉnh/thành chưa hợp lệ.');
     if(taxCode&&!/^\d{10}(-\d{3})?$/.test(taxCode))errors.push(/^\d{9}$/.test(taxCode)
       ?'Mã số thuế chỉ có 9 chữ số, có thể đã mất số 0 đầu khi lưu bằng Excel. Đối chiếu nguồn và lưu cột mã số thuế dạng văn bản.'
       :'Mã số thuế cần đủ 10 chữ số hoặc dạng 10 chữ số-3 chữ số chi nhánh.');

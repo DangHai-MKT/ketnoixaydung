@@ -1,6 +1,6 @@
 export type DirectoryAdminRow={id:string;name:string;trade:string;province:string;ward:string;hasContact:boolean;addressStatus:string;needsSupplement?:boolean;published:boolean;partnerType?:string};
-export function directoryIssues(row:Pick<DirectoryAdminRow,'ward'|'hasContact'|'addressStatus'|'needsSupplement'>) {
-  return [...(row.needsSupplement?['Cần bổ sung']:[]),...(!row.hasContact?['Thiếu liên hệ']:[]),...(!row.ward||row.addressStatus==='review'?['Kiểm tra địa chỉ']:[])];
+export function directoryIssues(row:Pick<DirectoryAdminRow,'ward'|'hasContact'|'addressStatus'|'needsSupplement'> & {province?:string}) {
+  return [...(row.needsSupplement?['Cần bổ sung']:[]),...(!row.hasContact?['Thiếu liên hệ']:[]),...((!row.ward&&row.addressStatus!=='not_applicable'&&row.province!=='Khác'&&row.province!=='Nước ngoài')||row.addressStatus==='review'?['Kiểm tra địa chỉ']:[])];
 }
 export function directorySelection(values:FormDataEntryValue[]) {
   const ids=[...new Set(values)];

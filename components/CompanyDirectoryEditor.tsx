@@ -3,7 +3,7 @@
 import {useActionState,useState} from 'react';
 import Link from 'next/link';
 import {saveCompanyEdit} from '../lib/site/partner-directory-actions';
-import {provinceOptions} from '../lib/projects/locations';
+import {companyProvinceOptions as provinceOptions,isOtherCompanyLocation} from '../lib/site/company-locations';
 import vietnamWards from '../lib/projects/vietnam-wards.json';
 import {profileFields} from '../lib/site/partner-directory-csv';
 import {canonicalWard} from '../lib/projects/wards';
@@ -32,10 +32,10 @@ export default function CompanyDirectoryEditor({id,initial,version,published,bac
       <section className="partner-card directory-edit-section"><p className="company-section-number">02 · ĐỊA BÀN</p><h2>Địa chỉ doanh nghiệp</h2>
         <div className="directory-edit-grid"><label>Tỉnh / thành *<select name="province" value={fields.province} required
           onChange={e=>setFields(old=>({...old,province:e.target.value,ward:''}))}><option value="">Chọn tỉnh / thành</option>{fields.province&&!provinceOptions.includes(fields.province)&&<option value={fields.province}>{fields.province} (cần đối chiếu)</option>}{provinceOptions.map(p=><option key={p}>{p}</option>)}</select></label>
-          <div><ProjectWardPicker key={fields.province} province={fields.province} label="Phường / xã" value={fields.ward}
-            options={Object.hasOwn(wards,fields.province)?wards[fields.province]:[]} onChange={value=>change('ward',value)}/><input type="hidden" name="ward" value={fields.ward}/></div></div>
+          <div>{isOtherCompanyLocation(fields.province)?<p className="directory-edit-hint">Nhập địa chỉ đầy đủ bên dưới, gồm tỉnh/bang và quốc gia nếu ở nước ngoài.</p>:<ProjectWardPicker key={fields.province} province={fields.province} label="Phường / xã" value={fields.ward}
+            options={Object.hasOwn(wards,fields.province)?wards[fields.province]:[]} onChange={value=>change('ward',value)}/>}<input type="hidden" name="ward" value={fields.ward}/></div></div>
         {profileInput('address')}
-        <p className="directory-edit-hint">Chọn phường/xã hiện hành sau khi đối chiếu vị trí doanh nghiệp. Địa chỉ gốc vẫn được lưu để tra cứu.</p>
+        <p className="directory-edit-hint">Với địa chỉ tại Việt Nam, chọn phường/xã hiện hành. Địa bàn khác hoặc nước ngoài được giữ nguyên địa chỉ để tra cứu.</p>
       </section>
       <section className="partner-card directory-edit-section"><p className="company-section-number">03 · LIÊN HỆ</p><h2>Đầu mối liên hệ</h2>
         <div className="directory-edit-grid">{['contactPerson','phone','hotline','email'].map(profileInput)}</div>

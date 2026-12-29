@@ -22,3 +22,10 @@ test('Review queue flags missing contacts and unresolved addresses independently
   assert.deepEqual(directoryIssues({ward:'Phường Ba Đình',addressStatus:'current',hasContact:false}),['Thiếu liên hệ']);
   assert.equal(directoryIssues({ward:'',addressStatus:'review',hasContact:false}).length,2);
 });
+
+
+test('Overseas companies do not require Vietnamese wards in the review queue',()=>{
+  assert.deepEqual(directoryIssues({province:'Nước ngoài',ward:'',addressStatus:'',hasContact:true}),[]);
+  assert.deepEqual(directoryIssues({ward:'',addressStatus:'not_applicable',hasContact:true}),[]);
+  assert.deepEqual(directoryIssues({ward:'',addressStatus:'not_applicable',hasContact:false}),['Thiếu liên hệ']);
+});
