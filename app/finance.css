@@ -26,3 +26,6 @@
 .payout-simple-form [role="alert"] { color:#a82032; }
 .payout-simple-steps { display:grid; gap:9px; padding-inline-start:22px; }
 @media (max-width:720px) { .payout-simple-layout { grid-template-columns:1fr; } }
+
+/* Keep the extra trial denomination balanced in the two-column picker. */
+.fw-presets button:last-child:nth-child(odd){grid-column:1/-1}

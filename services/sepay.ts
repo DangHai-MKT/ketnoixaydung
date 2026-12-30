@@ -5,7 +5,7 @@ import {db} from '../db/client';
 import {auditLogs,ledgerEntries,ledgerTransactions,paymentEvents,paymentOrders,systemSettings,userRoles,users,wallets} from '../db/schema';
 import {AccessError,requireRoles,type Actor} from '../lib/auth/permissions';
 import {topupInput} from '../lib/finance/topup';
-import {approvedTopupPolicy,topupPoints,topupPolicyForRate,type TopupPolicy} from '../lib/finance/money';
+import {approvedTopupPolicy,topupCreationPolicy,topupPoints,type TopupPolicy} from '../lib/finance/money';
 import {matchSepayApi,parseSepayWebhook,receiptHash,sepayProvider,verifySepaySignature,type SepayReceipt} from '../lib/finance/sepay';
 import {readBoundedBody} from '../lib/seller/http';
 import {financeReadActor} from './finance-read-access';
@@ -23,7 +23,7 @@ export async function createSepayTopup(actor:Actor,input:unknown){
  const one=(key:string)=>{const found=rows.filter(r=>r.settingKey===key);if(found.length!==1)throw new AccessError(503,'Chính sách nạp chưa sẵn sàng.');return found[0];};
  const rate=one('topup_rate'),policy=one('manual_topup_policy'),exchange={amountVnd:rate.value.amountVnd,points:rate.value.points};
  if(data.expectedRateVersion!==undefined&&data.expectedRateVersion!==rate.version)throw new AccessError(409,'Tỷ giá đã thay đổi. Tải lại trang để xem số điểm mới.');
- const conversion=topupPoints(data.amountVnd,exchange,policy.value),ratePolicy=topupPolicyForRate(exchange),expiresAt=new Date(now.getTime()+ratePolicy.expiresHours*3600000);
+ const ratePolicy=topupCreationPolicy(exchange,policy.value),conversion=topupPoints(data.amountVnd,exchange,ratePolicy),expiresAt=new Date(now.getTime()+ratePolicy.expiresHours*3600000);
  const reference='CM'+BigInt('0x'+randomBytes(14).toString('hex')).toString(36).toUpperCase().padStart(22,'0');
  const snapshot={schemaVersion:1,transferReference:reference,amountVnd:conversion.amountVnd,points:conversion.points,rate:{...conversion.rate,version:rate.version},policy:{...ratePolicy,version:policy.version},bank:{enabled:true,verified:true,bankName:config.bankName,accountNumber:config.accountNumber,accountName:config.accountName,version:config.version},sepayAccountId:config.accountId,mode:'test',expiresAt:expiresAt.toISOString()};
  const [order]=await tx.insert(paymentOrders).values({userId:actor.id,provider:sepayProvider,amountVnd:BigInt(conversion.amountVnd),pointsToCredit:BigInt(conversion.points),exchangeRateVersion:rate.version,clientIdempotencyKey:data.idempotencyKey,createdAt:now,expiresAt}).returning({id:paymentOrders.id});

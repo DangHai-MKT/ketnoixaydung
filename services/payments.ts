@@ -6,7 +6,7 @@ import {db} from '../db/client';
 import {auditLogs,ledgerEntries,ledgerTransactions,paymentEvents,paymentOrders,systemSettings,userRoles,users,wallets} from '../db/schema';
 import {AccessError,isRole,requireRoles,type Actor,type Role} from '../lib/auth/permissions';
 import {uuidInput} from '../lib/seller/validation';
-import {approvedTopupPolicy,approvedTopupRate,topupPoints,topupPolicyForRate,type TopupPolicy} from '../lib/finance/money';
+import {approvedTopupPolicy,approvedTopupRate,topupCreationPolicy,topupPoints,topupPolicyForRate,type TopupPolicy} from '../lib/finance/money';
 import {bankConfigurationInput,bankInstructions,confirmationInput,topupInput,type BankInstructions,paymentQuery} from '../lib/finance/topup';
 import {receiptHash,sepayAutoCreditStart,sepayLivePaymentTime,sepayLiveProvider,sepayLiveWebhookEvent,type SepayReceipt} from '../lib/finance/sepay';
 import {notifyTopupConfirmed} from './notifications';
@@ -25,7 +25,7 @@ async function configuration(tx:Tx){
  const now=new Date();const rows=await tx.select().from(systemSettings).where(and(inArray(systemSettings.settingKey,['topup_rate','manual_topup_policy','manual_bank_transfer']),lte(systemSettings.effectiveFrom,now),or(isNull(systemSettings.effectiveTo),gt(systemSettings.effectiveTo,now))));
  const one=(key:string)=>{const list=rows.filter(r=>r.settingKey===key);if(list.length!==1)throw new AccessError(503,'Nạp điểm chưa sẵn sàng: cấu hình cần được xác minh hoặc có khoảng hiệu lực chồng lấn.');return list[0];};
  const rate=one('topup_rate'),policy=one('manual_topup_policy'),bank=one('manual_bank_transfer');
- let instructions:BankInstructions;try{instructions=bankInstructions(bank.value,isTopupTestEnvironment());topupPoints(approvedTopupPolicy.minVnd,rate.value as {amountVnd:unknown;points:unknown},policy.value);}catch(error){if(error instanceof AccessError)throw new AccessError(503,error.message);throw error;}
+ let instructions:BankInstructions;try{instructions=bankInstructions(bank.value,isTopupTestEnvironment());topupCreationPolicy(rate.value as {amountVnd:unknown;points:unknown},policy.value);}catch(error){if(error instanceof AccessError)throw new AccessError(503,error.message);throw error;}
  return {rate:{amountVnd:String(rate.value.amountVnd),points:String(rate.value.points),version:rate.version},policy:{...topupPolicyForRate({amountVnd:rate.value.amountVnd,points:rate.value.points}),version:policy.version},bank:{...instructions,version:bank.version},testEnvironment:isTopupTestEnvironment()};
 }
 export async function getTopupConfiguration(actor:Actor){await readActor(actor,['buyer']);return db.transaction(configuration,{isolationLevel:'repeatable read',accessMode:'read only'});}
