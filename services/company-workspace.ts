@@ -116,11 +116,17 @@ export async function reviewCompanyClaim(actor:Actor,id:string,value:unknown) {
 export async function myCompanyWorkspace(actor:Actor) {
   return db.transaction(async tx=>{
     await workspaceActor(tx,actor);
-    const companies=await tx.select({id:partnerCompanies.id,name:partnerCompanies.name,publicSlug:partnerCompanies.publicSlug,publishedAt:partnerCompanies.publishedAt})
+    const companies=await tx.select({id:partnerCompanies.id,name:partnerCompanies.name,publicSlug:partnerCompanies.publicSlug,publishedAt:partnerCompanies.publishedAt,
+      province:partnerCompanies.province,trade:partnerCompanies.trade,profile:partnerCompanies.profile})
       .from(companyOwners).innerJoin(partnerCompanies,eq(partnerCompanies.id,companyOwners.companyId)).where(eq(companyOwners.userId,actor.id)).orderBy(asc(partnerCompanies.name));
     const claims=await tx.select({id:companyClaims.id,companyId:companyClaims.companyId,name:partnerCompanies.name,status:companyClaims.status,reason:companyClaims.reason,createdAt:companyClaims.createdAt})
       .from(companyClaims).innerJoin(partnerCompanies,eq(partnerCompanies.id,companyClaims.companyId)).where(eq(companyClaims.userId,actor.id)).orderBy(desc(companyClaims.createdAt)).limit(30);
-    return {companies,claims};
+    const updates=companies.length?await tx.selectDistinctOn([companyProfileUpdates.companyId],{
+      id:companyProfileUpdates.id,companyId:companyProfileUpdates.companyId,status:companyProfileUpdates.status,
+      reason:companyProfileUpdates.reason,createdAt:companyProfileUpdates.createdAt,
+    }).from(companyProfileUpdates).where(inArray(companyProfileUpdates.companyId,companies.map(company=>company.id)))
+      .orderBy(asc(companyProfileUpdates.companyId),desc(companyProfileUpdates.createdAt),desc(companyProfileUpdates.id)):[];
+    return {companies,claims,updates};
   });
 }
 export async function listCompanyReviewQueue(actor:Actor,page=1) {

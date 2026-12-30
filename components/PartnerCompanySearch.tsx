@@ -6,6 +6,7 @@ import vietnamWards from '../lib/projects/vietnam-wards.json';
 import {companySorts,companySpecialties} from '../lib/site/company-search';
 import ProjectWardPicker from './ProjectWardPicker';
 import Icon from './MarketplaceIcon';
+import {quickCompanySpecialties} from '../lib/site/company-specialties';
 import {companyGroups} from '../lib/site/company-groups';
 const wards:Readonly<Record<string,readonly string[]>>=vietnamWards;
 export default function PartnerCompanySearch({keyword,province,ward,sort='newest',size=12,specialty='',minYear='',maxYear='',group='',claim=false}:{keyword:string;province:string;ward:string;sort?:string;size?:number;specialty?:string;minYear?:string;maxYear?:string;group?:string;claim?:boolean}) {
@@ -20,16 +21,18 @@ export default function PartnerCompanySearch({keyword,province,ward,sort='newest
   }
   const count=Number(!!group)+Number(!!province)+Number(!!ward)+Number(!!specialty)+Number(!!(minYear||maxYear));
   return <div className="company-discovery">
-    <div className="partner-group-picker" role="group" aria-label="Bạn đang cần ai?"><strong>Bạn đang cần ai?</strong><div>{[['','Tất cả đối tác','users'],...companyGroups.map(([key,label,icon])=>[key,label,icon])].map(([key,label,icon])=><button key={key} type="button" aria-pressed={group===key} onClick={()=>navigate({group:key})}><Icon name={icon} size={20}/>{label}</button>)}</div></div>
+    <section className="company-work-picker" aria-labelledby="company-work-title"><header><div><strong id="company-work-title">Bạn cần làm việc gì?</strong><p>Chọn công việc để tìm đúng đơn vị, sau đó xem năng lực và liên hệ.</p></div><button type="button" className="company-work-all" aria-pressed={!specialty} onClick={()=>navigate({specialty:''})}>Tất cả công việc</button></header>
+      <div className="company-work-choices">{quickCompanySpecialties.map(key=>{const row=companySpecialties.find(([id])=>id===key)!;return <button key={key} type="button" aria-pressed={specialty===key} onClick={()=>navigate({specialty:key})}><span><Icon name={row[2]} size={25}/></span><strong>{row[1]}</strong><span aria-hidden="true">→</span></button>;})}</div>
+      <label className="company-work-more">Công việc khác<select value={specialty&&!quickCompanySpecialties.some(key=>key===specialty)?specialty:''} onChange={event=>navigate({specialty:event.target.value})}><option value="">Chọn thêm chuyên môn / dịch vụ…</option>{companySpecialties.filter(([key])=>!quickCompanySpecialties.some(quick=>quick===key)).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+    </section>
     <form className="company-keyword-search" onSubmit={event=>{event.preventDefault();navigate({q:String(new FormData(event.currentTarget).get('q')??'')});}}>
       <label htmlFor="company-keyword">Chuyên môn hoặc tên doanh nghiệp</label>
-      <div><input id="company-keyword" name="q" type="search" maxLength={100} defaultValue={keyword} placeholder="Ví dụ: PCCC, cơ điện, thi công nhà xưởng"/>
+      <div><input id="company-keyword" name="q" type="search" maxLength={100} defaultValue={keyword} placeholder="Ví dụ: thầu đóng cọc, sửa nhà hoặc tên công ty"/>
         <button className="button button-primary" type="submit"><Icon name="search" size={18}/>Tìm đối tác</button></div>
     </form>
     <div className="p2-filter-toolbar"><button className="p2-filter-trigger" type="button" aria-haspopup="dialog" aria-expanded={open} aria-controls="company-filter-panel"
       onClick={()=>{setError('');setDraft({group,province,ward,sort,size:String(size),specialty,minYear,maxYear});dialog.current?.showModal();setOpen(true);}}><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M3 4h18l-7 8v6l-4 2v-8L3 4Z"/></svg>Lọc{count>0&&<span>{count}</span>}</button>
-      <div className="p2-filter-quick" role="group" aria-label="Chọn nhanh chuyên môn">{[['','Tất cả','all'],...companySpecialties.map(([key,label,icon])=>[key,label,icon])].map(([key,label,icon])=>
-        <button type="button" key={key} aria-pressed={specialty===key} onClick={()=>navigate({specialty:key})}><Icon name={icon} size={20}/>{label}</button>)}</div></div>
+      <p className="company-filter-hint">Lọc thêm theo tỉnh/thành, phường/xã và nhóm doanh nghiệp.</p></div>
     <div className="p2-filter-sortbar" role="group" aria-label="Sắp xếp doanh nghiệp"><strong>Sắp xếp theo</strong>{companySorts.map(([key,label])=>
       <button type="button" key={key} aria-pressed={sort===key} onClick={()=>navigate({sort:key})}>{label}</button>)}</div>
     {(keyword||province||ward||specialty||minYear||maxYear||group)&&<div className="company-active-filters" aria-label="Bộ lọc đang áp dụng">
@@ -44,8 +47,8 @@ export default function PartnerCompanySearch({keyword,province,ward,sort='newest
       onClick={event=>{if(event.target===event.currentTarget)dialog.current?.close();}}>
       <form className="p2-filter-panel" onSubmit={event=>{event.preventDefault();if(draft.minYear&&draft.maxYear&&Number(draft.minYear)>Number(draft.maxYear)){setError('Năm bắt đầu cần nhỏ hơn hoặc bằng năm kết thúc.');return;}navigate(draft);dialog.current?.close();}}>
         <header className="p2-filter-header"><div><p>Tìm đối tác xây dựng</p><h2 id="company-filter-title">Tất cả bộ lọc</h2></div><button className="p2-filter-close" type="button" onClick={()=>dialog.current?.close()}>× Đóng</button></header>
-        <div className="p2-filter-body"><fieldset><legend>Chuyên môn cần tìm</legend><div className="p2-filter-categories">
-          {[['','Tất cả','all'],...companySpecialties.map(([key,label,icon])=>[key,label,icon])].map(([key,label,icon])=><button key={key} type="button" aria-pressed={draft.specialty===key} onClick={()=>setDraft({...draft,specialty:key})}><Icon name={icon} size={19}/>{label}</button>)}</div></fieldset><fieldset><legend>Khu vực doanh nghiệp</legend><div className="p2-filter-fields">
+        <div className="p2-filter-body"><fieldset><legend>Bạn cần làm việc gì?</legend><div className="p2-filter-categories">
+          {[['','Tất cả','all'],...companySpecialties.map(([key,label,icon])=>[key,label,icon])].map(([key,label,icon])=><button key={key} type="button" aria-pressed={draft.specialty===key} onClick={()=>setDraft({...draft,specialty:key})}><Icon name={icon} size={19}/>{label}</button>)}</div></fieldset><fieldset><legend>Nhóm đối tác chính</legend><label>Loại đơn vị bạn cần<select value={draft.group} onChange={event=>setDraft({...draft,group:event.target.value})}><option value="">Tất cả nhóm đối tác</option>{companyGroups.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label></fieldset><fieldset><legend>Khu vực doanh nghiệp</legend><div className="p2-filter-fields">
           <label>Tỉnh / thành<select value={draft.province} onChange={event=>setDraft({...draft,province:event.target.value,ward:''})}><option value="">Tất cả địa bàn</option>{provinceOptions.map(name=><option key={name}>{name}</option>)}</select></label>
           {!isOtherCompanyLocation(draft.province)&&<ProjectWardPicker key={draft.province} province={draft.province} label="Phường / xã" value={draft.ward} options={wards[draft.province]??[]} onChange={ward=>setDraft({...draft,ward})}/>}</div></fieldset>
           <div className="p2-filter-fields"><label>Sắp xếp<select value={draft.sort} onChange={event=>setDraft({...draft,sort:event.target.value})}>{companySorts.map(([key,label])=><option value={key} key={key}>{label}</option>)}</select></label>

@@ -1,3 +1,4 @@
+import {companySpecialtyInput,readCompanySpecialties,type CompanySpecialty} from './company-specialties';
 import {companyProvinceOptions} from './company-locations';
 import {AccessError} from '../auth/permissions';
 import {provinceOptions} from '../projects/locations';
@@ -7,12 +8,12 @@ export const companyWorkspaceRoles = ['support_operator','super_admin'] as const
 export type PortfolioItem = {name:string;role:string;year:string;description:string;imageId:string};
 export type CompanyProfileData = {
   trade:string;province:string;website:string;address:string;phone:string;hotline:string;email:string;zalo:string;
-  year:string;employees:string;market:string;work:string;experience:string;partnerType:string;assetIds:string[];portfolio:PortfolioItem[];
+  year:string;employees:string;market:string;work:string;experience:string;partnerType:string;specialties:CompanySpecialty[];assetIds:string[];portfolio:PortfolioItem[];
 };
 export const companyProfileLabels = {
-  trade:'Chuyên môn chính',province:'Tỉnh/thành',website:'Website',address:'Địa chỉ',phone:'Điện thoại',
+  trade:'Giới thiệu chuyên môn',province:'Tỉnh/thành',website:'Website',address:'Địa chỉ',phone:'Điện thoại',
   hotline:'Hotline',email:'Email',zalo:'Liên kết Zalo',year:'Năm thành lập',employees:'Số lượng nhân viên',
-  market:'Khu vực nhận việc',work:'Dịch vụ cung cấp',experience:'Giới thiệu và kinh nghiệm',
+  market:'Khu vực nhận việc',work:'Dịch vụ khác / mô tả thêm',experience:'Giới thiệu và kinh nghiệm',
   partnerType:'Nhóm đối tác chính',
 } as const;
 
@@ -57,7 +58,7 @@ export function claimInput(value:unknown) {
     evidence:text(body,'evidence',2000,30),assetIds:ids(body.assetIds??[],3)};
 }
 export function profileInput(value:unknown):CompanyProfileData {
-  const body=object(value,[...Object.keys(companyProfileLabels),'assetIds','portfolio']);
+  const body=object(value,[...Object.keys(companyProfileLabels),'assetIds','portfolio','specialties']);
   const profile=Object.fromEntries(Object.keys(companyProfileLabels).map(key=>[key,text(body,key,['work','experience'].includes(key)?3000:key==='address'?500:300)])) as Record<keyof typeof companyProfileLabels,string>;
   if(profile.trade.length<3||!companyProvinceOptions.includes(profile.province))throw new AccessError(400,'Bổ sung chuyên môn và tỉnh/thành của doanh nghiệp.');
   if(profile.partnerType&&!companyGroup(profile.partnerType))throw new AccessError(400,'Chọn nhóm đối tác trong danh sách.');
@@ -66,6 +67,7 @@ export function profileInput(value:unknown):CompanyProfileData {
   if(profile.year&&!/^(19\d{2}|20\d{2}|2100)$/.test(profile.year))throw new AccessError(400,'Năm thành lập chưa hợp lệ.');
   profile.website=website(profile.website);
   if(profile.zalo&&profile.zalo.split(';').some(link=>!/^https:\/\/zalo\.me\/[a-zA-Z0-9_-]+\/?$/.test(link.trim())))throw new AccessError(400,'Nhập liên kết Zalo dạng https://zalo.me/…; phân tách nhiều liên kết bằng dấu chấm phẩy.');
+  let specialties:CompanySpecialty[];try{specialties=companySpecialtyInput(body.specialties);}catch(error){throw new AccessError(400,(error as Error).message);}
   const assetIds=ids(body.assetIds??[]);
   if(!Array.isArray(body.portfolio)||body.portfolio.length>8)throw new AccessError(400,'Tối đa 8 công trình tiêu biểu.');
   const portfolio=body.portfolio.map(item=>{
@@ -76,7 +78,7 @@ export function profileInput(value:unknown):CompanyProfileData {
     if(imageId&&!assetIds.includes(imageId))throw new AccessError(400,'Ảnh công trình không thuộc danh sách tệp.');
     return {name:text(row,'name',180,3),role:text(row,'role',120,2),year,description:text(row,'description',800),imageId};
   });
-  return {...profile,assetIds,portfolio};
+  return {...profile,specialties,assetIds,portfolio};
 }
 export function inquiryInput(value:unknown) {
   const body=object(value,['id','title','province','timing','budget','phone','scope']);
@@ -101,5 +103,5 @@ export function profileFromCompany(company:{trade:string;province:string;website
   try {const data=JSON.parse(profile.workspacePortfolio??'[]');if(Array.isArray(data)&&data.length<=8)portfolio=data.filter(item=>item&&typeof item==='object'&&['name','role','year','description','imageId'].every(key=>typeof item[key]==='string')&&(!item.imageId||assetIds.includes(item.imageId)));}catch{}
   return {trade:company.trade,province:company.province,website:company.website??'',
     ...Object.fromEntries(Object.keys(companyProfileLabels).filter(key=>!['trade','province','website'].includes(key)).map(key=>[key,profile[key]??''])),
-    assetIds,portfolio} as CompanyProfileData;
+    specialties:readCompanySpecialties(profile.specialties),assetIds,portfolio} as CompanyProfileData;
 }

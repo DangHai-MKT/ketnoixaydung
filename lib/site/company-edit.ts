@@ -1,3 +1,4 @@
+import {companySpecialtyInput} from './company-specialties';
 import {isOtherCompanyLocation} from './company-locations';
 import {createHash} from 'node:crypto';
 import {directoryColumns,parsePartnerDirectory,profileFields} from './partner-directory-csv';
@@ -21,6 +22,7 @@ export function parseCompanyEdit(form:FormData) {
   const province=row.company.province;
   if(isOtherCompanyLocation(province))profile.ward='';
   if(profile.ward){const selected=canonicalWard(province,profile.ward);if(!selected)throw Error('Chọn phường/xã thuộc tỉnh/thành của doanh nghiệp.');profile.ward=selected;}
+  if(form.has('specialties')){try{profile.specialties=JSON.stringify(companySpecialtyInput(JSON.parse(read('specialties'))));}catch{throw Error('Chọn chuyên môn trong danh sách.');}}
   profile.phone=row.company.profile.phone??'';profile.hotline=row.company.profile.hotline??'';
   return {...row.company,profile};
 }

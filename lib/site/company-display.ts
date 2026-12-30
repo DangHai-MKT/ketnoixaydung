@@ -1,4 +1,5 @@
 import {companyPublicPath} from './public-paths';
+import {companyGroup} from './company-groups';
 export const companyPath=companyPublicPath;
 export function companySummary(value:string, max=150) {
   const text=value.replace(/\s+/g,' ').trim();
@@ -15,7 +16,7 @@ export function companyResultsPath(query:{q?:string;province?:string;ward?:strin
   if(query.sort&&['newest','oldest','established','name_asc','name_desc'].includes(query.sort))p.set('sort',query.sort);
   if(query.size&&['12','24','48'].includes(query.size))p.set('size',query.size);
   if(query.specialty)p.set('specialty',query.specialty.slice(0,30));
-  if(query.group&&['contractor','crew','supplier','consultant'].includes(query.group))p.set('group',query.group);
+  if(companyGroup(query.group))p.set('group',companyGroup(query.group));
   for(const key of ['minYear','maxYear'] as const)if(query[key]&&/^\d{4}$/.test(query[key]))p.set(key,query[key]);
   return '/find-partners'+(p.size?'?'+p:'')+'#ket-qua';
 }

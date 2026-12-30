@@ -15,6 +15,7 @@ import './company-workspace.css';
 import './company-discovery.css';
 import './recruitment.css';
 import './company-journey.css';
+import './company-hub.css';
 
 export const metadata: Metadata = {
   robots: {index: false, follow: false},

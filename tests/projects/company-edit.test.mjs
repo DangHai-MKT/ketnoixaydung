@@ -7,16 +7,17 @@ const url=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
 const compile=s=>url(ts.transpileModule(s,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText);
 const locations=compile(await read('lib/projects/locations.ts'));
 const companyLocations=compile((await read('lib/site/company-locations.ts')).replace('../projects/locations',locations));
+const specialties=compile(await read('lib/site/company-specialties.ts'));
 const phones=compile(await read('lib/site/company-phones.ts'));
-const csv=compile((await read('lib/site/partner-directory-csv.ts')).replace('./company-locations',companyLocations).replace('../projects/locations',locations).replace('./company-phones',phones));
+const csv=compile((await read('lib/site/partner-directory-csv.ts')).replace('./company-specialties',specialties).replace('./company-locations',companyLocations).replace('../projects/locations',locations).replace('./company-phones',phones));
 const wards=url('export default '+await read('lib/projects/vietnam-wards.json'));
 const wardAliases=url('export default '+await read('lib/projects/vietnam-ward-aliases.json'));
 const wardHelpers=compile((await read('lib/projects/wards.ts')).replace('./vietnam-wards.json',wards).replace('./vietnam-ward-aliases.json',wardAliases));
 const conversion=url('export default '+await read('lib/projects/vietnam-ward-conversion.json'));
-const address=compile((await read('lib/site/company-address.ts')).replace('../projects/vietnam-ward-conversion.json',conversion).replace('./company-locations',companyLocations).replace('../projects/locations',locations));
+const address=compile((await read('lib/site/company-address.ts')).replace('../projects/vietnam-ward-conversion.json',conversion).replace('./company-specialties',specialties).replace('./company-locations',companyLocations).replace('../projects/locations',locations));
 const {profileFields}=await import(csv);
 const {companyEditVersion,parseCompanyEdit,mergeEditedProfile}=await import(compile((await read('lib/site/company-edit.ts'))
-  .replace('./company-locations',companyLocations).replace('./partner-directory-csv',csv).replace('../projects/wards',wardHelpers).replace('./company-address',address)));
+  .replace('./company-specialties',specialties).replace('./company-locations',companyLocations).replace('./partner-directory-csv',csv).replace('../projects/wards',wardHelpers).replace('./company-address',address)));
 const initial={name:'Doanh nghiệp A',trade:'Thi công',province:'Hà Nội',taxCode:null,website:null,sourceUrl:'https://example.com',
   profile:{address:'12 A, Phường Ba Đình, Hà Nội',ward:'Phường Ba Đình',phone:'0901234567',experience:'Dòng một\nDòng hai',addressOriginal:'Địa chỉ nguồn',addressStatus:'manual'}};
 function form(){const f=new FormData();for(const k of ['name','trade','province','taxCode','website','sourceUrl'])f.set(k,initial[k]??'');for(const [k] of profileFields)f.set(k,initial.profile[k]??'');return f;}
@@ -55,4 +56,12 @@ test('Moving a company overseas clears old Vietnamese ward metadata and preserve
   const edited=parseCompanyEdit(f);assert.equal(edited.province,'Nước ngoài');assert.equal(edited.profile.ward,'');
   const result=mergeEditedProfile(initial,edited);
   assert.equal(result.address,'120 Orchard Road, Singapore');assert.equal(result.ward,'');assert.equal(result.addressStatus,'not_applicable');assert.equal(result.addressOriginal,'Địa chỉ nguồn');
+});
+
+
+test('Admin edits persist multiple services and reject unrecognized service identifiers',()=>{
+ const f=form();f.set('specialties',JSON.stringify(['piling','foundation']));
+ const edited=parseCompanyEdit(f);assert.deepEqual(new Set(JSON.parse(edited.profile.specialties)),new Set(['piling','foundation']));
+ const merged=mergeEditedProfile(initial,edited);assert.equal(merged.specialties,edited.profile.specialties);
+ f.set('specialties','["injected"]');assert.throws(()=>parseCompanyEdit(f),/chuyên môn/);
 });

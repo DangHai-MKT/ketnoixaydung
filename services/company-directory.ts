@@ -13,7 +13,7 @@ export async function listCompanyDirectory(input:CompanySearchInput,_buyerId?:st
   const groupTerms=companyGroups.find(([key])=>key===filters.group)?.[3].split(';')??[];
   const where=and(isNotNull(companies.publishedAt),
     filters.group?or(eq(sql<string>`${companies.profile}->>'partnerType'`,filters.group),and(sql`coalesce(${companies.profile}->>'partnerType','')=''`,or(...groupTerms.map(term=>sql`concat_ws(' ',${companies.trade},${companies.profile}->>'work') ILIKE ${'%'+term+'%'}`)))):undefined,
-    terms.length?or(...terms.map(term=>sql`concat_ws(' ',${companies.trade},${companies.profile}->>'work') ILIKE ${'%'+term+'%'}`)):undefined,
+    terms.length?or(sql`coalesce(${companies.profile}->>'specialties','[]') LIKE ${'%"'+filters.specialty+'"%'}`,and(sql`coalesce(${companies.profile}->>'specialties','[]') IN ('','[]')`,or(...terms.map(term=>sql`concat_ws(' ',${companies.trade},${companies.profile}->>'work') ILIKE ${'%'+term+'%'}`)))):undefined,
     filters.minYear?sql`${year} >= ${Number(filters.minYear)}`:undefined,
     filters.maxYear?sql`${year} <= ${Number(filters.maxYear)}`:undefined,
     filters.minYear||filters.maxYear?sql`${year} <> 9999`:undefined,filters.province ? eq(companies.province,filters.province) : undefined,
@@ -27,7 +27,7 @@ export async function listCompanyDirectory(input:CompanySearchInput,_buyerId?:st
     .catch(error=>{if(partnerSchemaUnavailable(error))return [{total:0}];throw error;});
   const total=count.total,pages=Math.max(1,Math.ceil(total/filters.size)),page=Math.min(filters.page,pages);
   const rows=await db.select({id:companies.id,publicSlug:companies.publicSlug,name:companies.name,trade:companies.trade,province:companies.province,
-    partnerType:sql<string>`coalesce(${companies.profile}->>'partnerType','')`,year:sql<string>`coalesce(${companies.profile}->>'year','')`,
+    specialties:sql<string>`coalesce(${companies.profile}->>'specialties','[]')`,partnerType:sql<string>`coalesce(${companies.profile}->>'partnerType','')`,year:sql<string>`coalesce(${companies.profile}->>'year','')`,
     employees:sql<string>`coalesce(${companies.profile}->>'employees','')`,
     market:sql<string>`left(coalesce(${companies.profile}->>'market',''),120)`})
     .from(companies).where(where)

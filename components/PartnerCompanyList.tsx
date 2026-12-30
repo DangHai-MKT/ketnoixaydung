@@ -6,6 +6,7 @@ import LoadMoreButton from './LoadMoreButton';
 import {companyPath,companySummary} from '../lib/site/company-display';
 import type {CompanyDirectoryResult} from '../services/company-directory';
 import {CompanySelectionProvider,CompanySelectionActions} from './CompanySelection';
+import {companySpecialtyLabels} from '../lib/site/company-specialties';
 import {companyGroupLabel} from '../lib/site/company-groups';
 export default function PartnerCompanyList({initial,queryString,requestHref,claim=false}:{initial:CompanyDirectoryResult;queryString:string;requestHref:string;claim?:boolean}) {
   const [result,setResult]=useState(initial),[busy,setBusy]=useState(false),[error,setError]=useState('');
@@ -31,7 +32,7 @@ export default function PartnerCompanyList({initial,queryString,requestHref,clai
   }
   return <CompanySelectionProvider><div className="partner-list-tools"><span>Chọn vài doanh nghiệp để đối chiếu và liên hệ.</span><Link href="/account/companies/saved">♡ Doanh nghiệp đã lưu</Link></div><div>
     {rows.length ? <ul className="company-directory-list">
-      {rows.map(({id,publicSlug,name,trade,province,year,employees,market,partnerType})=>{
+      {rows.map(({id,publicSlug,name,trade,province,year,employees,market,partnerType,specialties})=>{
         const detail=companyPath(id,publicSlug)+'?'+new URLSearchParams({group,q:keyword,province:provinceFilter,ward,page:String(page),sort,size:String(size),specialty,minYear,maxYear});
         return <li key={id}><article className="company-directory-row">
           <span className="company-directory-avatar" aria-hidden="true"><Icon name="industrial" size={28}/></span>
@@ -39,7 +40,7 @@ export default function PartnerCompanyList({initial,queryString,requestHref,clai
             <div className="company-directory-tags"><span>{province}</span>{partnerType&&<span>{companyGroupLabel(partnerType)}</span>}<span className="company-access-badge">Liên hệ miễn phí</span></div>
             <h3><Link href={detail}>{name}</Link></h3>
             <p className="company-directory-trade">{companySummary(trade)}</p>
-            <dl className="company-directory-facts">
+            <div className="company-listed-services">{companySpecialtyLabels(specialties).slice(0,3).map(label=><span key={label}>{label}</span>)}</div><dl className="company-directory-facts">
               {year&&<div><dt>Thành lập</dt><dd>{year}</dd></div>}
               {employees&&<div><dt>Nhân sự</dt><dd>{employees}</dd></div>}
               {market&&<div><dt>Nhận việc</dt><dd>{companySummary(market,65)}</dd></div>}

@@ -1,3 +1,4 @@
+import {companySpecialtyLabels} from '../../../../lib/site/company-specialties';
 import {getCurrentActor} from '../../../../lib/auth/server';
 import {listAccessibleCompanyProjects,listPublicCompanyProjects} from '../../../../services/project-companies';
 import {participantRoles} from '../../../../lib/projects/participants';
@@ -68,7 +69,7 @@ export default async function Page({params,searchParams}:Props) {
     </header>
     <div className="company-profile-layout"><div className="company-profile-content">
       <section className="partner-card company-profile-section"><p className="company-section-number">01 · CHUYÊN MÔN</p><h2>Lĩnh vực hoạt động</h2>
-        <div className="company-profile-specialties">{trade.split(';').map(t=>t.trim()).filter(Boolean).map((t,i)=><span key={i}>{t}</span>)}</div>
+        <div className="company-profile-specialties">{[...new Set([...companySpecialtyLabels(profile.specialties),...trade.split(';').map(t=>t.trim()).filter(Boolean)])].map((t,i)=><span key={i}>{t}</span>)}</div>
         {profile.market&&<div className="company-profile-market"><strong>Khu vực nhận việc</strong><p>{profile.market}</p></div>}
         <p className="company-profile-prose">Hồ sơ trong danh bạ là thông tin tham khảo, chưa thay thế việc xác minh năng lực và chứng chỉ của doanh nghiệp. Ngày công bố không phải ngày xác minh. <Link href="/guides/information-quality">Hướng dẫn kiểm tra đối tác →</Link></p>
       </section>

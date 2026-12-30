@@ -12,9 +12,9 @@ const wardAliases=url('export default '+await read('lib/projects/vietnam-ward-al
 const wardHelpers=compile((await read('lib/projects/wards.ts')).replace('./vietnam-wards.json',wards).replace('./vietnam-ward-aliases.json',wardAliases));
 const specialties=compile(await read('lib/site/company-specialties.ts'));
 const groups=compile(await read('lib/site/company-groups.ts'));
-const {companySearch}=await import(compile((await read('lib/site/company-search.ts')).replace('./company-locations',companyLocations).replace('../projects/locations',locations).replace('../projects/wards',wardHelpers).replaceAll('./company-specialties',specialties).replace('./company-groups',groups)));
+const {companySearch}=await import(compile((await read('lib/site/company-search.ts')).replace('./company-specialties',specialties).replace('./company-locations',companyLocations).replace('../projects/locations',locations).replace('../projects/wards',wardHelpers).replaceAll('./company-specialties',specialties).replace('./company-groups',groups)));
 const publicPaths=compile(await read('lib/site/public-paths.ts'));
-const {companyResultsPath}=await import(compile((await read('lib/site/company-display.ts')).replace('./public-paths',publicPaths)));
+const {companyResultsPath}=await import(compile((await read('lib/site/company-display.ts')).replace('./public-paths',publicPaths).replace('./company-groups',groups)));
 test('Invalid search parameters use bounded defaults and mismatched wards are discarded',()=>{
   const result=companySearch({q:['bad'],province:'unknown',ward:'Phường Ba Đình',size:'100000',page:'-1',sort:'random'});
   assert.deepEqual(result,{group:'',specialty:'',minYear:'',maxYear:'',keyword:'',province:'',ward:'',size:12,page:1,sort:'newest'});
@@ -58,9 +58,35 @@ test('Other and overseas company filters are retained without Vietnamese wards',
   }
 });
 const errors=url('export class AccessError extends Error {constructor(status,message){super(message);this.status=status;}}');
-const {profileInput,inquiryInput}=await import(compile((await read('lib/site/company-workspace.ts')).replace('./company-locations',companyLocations).replace('../projects/locations',locations).replace('../auth/permissions',errors).replace('./company-groups',groups)));
+const {profileInput,inquiryInput}=await import(compile((await read('lib/site/company-workspace.ts')).replace('./company-specialties',specialties).replace('./company-locations',companyLocations).replace('../projects/locations',locations).replace('../auth/permissions',errors).replace('./company-groups',groups)));
 test('Company owners may select overseas locations without expanding Vietnamese work-site choices',()=>{
   for(const province of ['Khác','Nước ngoài'])assert.equal(profileInput({trade:'Thi công xây dựng',province,portfolio:[]}).province,province);
   assert.throws(()=>profileInput({trade:'Thi công',province:'arbitrary',portfolio:[]}));
   assert.throws(()=>inquiryInput({province:'Nước ngoài'}));
+});
+
+
+test('All extended partner groups validate in profiles, filters and return links',async()=>{
+ const {companyGroups,companyGroup,companyGroupLabel,companyGroupDescriptions}=await import(groups);
+ assert.equal(new Set(companyGroups.map(([key])=>key)).size,companyGroups.length);
+ for(const [group,label] of companyGroups){
+  assert.equal(companyGroup(group),group);assert.equal(companyGroupLabel(group),label);assert.ok(companyGroupDescriptions[group]);
+  assert.equal(companySearch({group}).group,group);
+  assert.equal(profileInput({trade:'Dịch vụ xây dựng',province:'Hà Nội',partnerType:group,portfolio:[]}).partnerType,group);
+  const href=new URL(companyResultsPath({group,province:'Hà Nội',page:'2'}),'http://localhost');assert.equal(href.searchParams.get('group'),group);
+ }
+ assert.equal(companyGroup('unsupported'),'');assert.throws(()=>profileInput({trade:'Thi công',province:'Hà Nội',partnerType:'unsupported',portfolio:[]}));
+});
+
+
+test('A company can select multiple actual services, while unknown and duplicate selections are rejected',async()=>{
+ const {companySpecialties,companySpecialtyLabels,readCompanySpecialties}=await import(specialties);
+ const input={trade:'Thi công xây dựng',province:'Hà Nội',partnerType:'contractor',portfolio:[],specialties:['steel','piling','foundation']};
+ const valid=profileInput(input);assert.deepEqual(new Set(valid.specialties),new Set(input.specialties));
+ assert.equal(companySpecialtyLabels(JSON.stringify(valid.specialties)).length,3);
+ assert.deepEqual(readCompanySpecialties('invalid JSON'),[]);
+ assert.deepEqual(profileInput({...input,specialties:undefined}).specialties,[]);
+ for(const value of [['piling','piling'],['not-a-specialty'],'piling',null])assert.throws(()=>profileInput({...input,specialties:value}));
+ for(const [key] of companySpecialties)assert.equal(companySearch({specialty:key}).specialty,key);
+ assert.equal(companySearch({specialty:'piling'}).specialty,'piling');
 });

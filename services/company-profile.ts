@@ -72,13 +72,13 @@ export async function reviewCompanyProfile(actor:Actor,id:string,value:unknown) 
       const [owner]=await tx.select({id:companyOwners.companyId}).from(companyOwners).innerJoin(users,eq(users.id,companyOwners.userId)).where(and(eq(companyOwners.companyId,company.id),eq(companyOwners.userId,update.userId),eq(users.status,'active'),eq(users.emailVerified,true)));
       if(!owner||companyEditVersion(company)!==update.baseVersion)throw new AccessError(409,'Hồ sơ hoặc đại diện đã thay đổi. Hãy yêu cầu gửi lại bản cập nhật.');
       const data=profileInput(update.data);
-      const {trade,province,website,assetIds,portfolio,...fields}=data;
+      const {trade,province,website,assetIds,portfolio,specialties,...fields}=data;
       if(assetIds.length){
         const assets=await tx.select().from(companyAssets).where(and(eq(companyAssets.companyId,company.id),eq(companyAssets.purpose,'profile'),inArray(companyAssets.id,assetIds)));
         if(assets.length!==assetIds.length)throw new AccessError(409,'Tài liệu không còn đầy đủ.');
         for(const file of assets)await verifiedProjectFile({...file,accessLevel:'moderator_only'});
       }
-      const profile={...company.profile,...fields,workspaceMedia:JSON.stringify(assetIds),workspacePortfolio:JSON.stringify(portfolio)};
+      const profile={...company.profile,...fields,specialties:JSON.stringify(specialties),workspaceMedia:JSON.stringify(assetIds),workspacePortfolio:JSON.stringify(portfolio)};
       const addressChanged=fields.address!==company.profile.address||province!==company.province;
       const next=addressChanged?enrichCompanyAddress({province,profile:{...profile,ward:''}}).profile:profile;
       await tx.update(partnerCompanies).set({trade,province,website:website||null,profile:next}).where(eq(partnerCompanies.id,company.id));
